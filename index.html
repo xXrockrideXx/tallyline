@@ -1500,7 +1500,7 @@ function walkInherit(n){
   for(let i=sibs.indexOf(n)-1;i>=0;i--){const t=sibs[i].text;if(W_CLOSE.test(t))break;const m=t.match(W_OPEN);if(m)return m[1]}
   const m=(pa.text||'').match(W_OPEN);return m?m[1]:'';
 }
-function walkParseN(n){const p=walkParse(n.text);if(p){const f=walkInherit(n);if(f){if(!p.fault){p.fault=f;p.inh=true}else p.block=f}}return p}
+function walkParseN(n){const p=walkParse(n.text);if(p){p.fault=p.fault.replace(/\s*>\s*@[^>]*$/,'');const f=walkInherit(n);if(f){if(!p.fault){p.fault=f;p.inh=true}else p.block=f}}return p}
 /* the fault as copied: block fault first, then the line's own (Progressive enabled (No), NSU) */
 const walkFault=p=>plain(p.block?p.block+', '+p.fault:p.fault).replace(/\t/g,' ');
 function walkLines(h){const out=[];(function w(n){n.children.forEach(c=>{const p=walkParseN(c);if(p)out.push({n:c,p});w(c)})})(h);return out}
@@ -1822,7 +1822,7 @@ function callParse(t){
 /* a call written without "> @person" under a heading such as Tables goes to whoever has that duty in the Staff list */
 const LOOSE_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/;
 const TIME_CALL=/^\s*(\d{1,2}:\d{2})\s+(.+)$/;
-const headKey=t=>plain(t||'').replace(/\s*(=:?|:=|\s:)\s*$/,'').trim().toLowerCase();
+const headKey=t=>plain(t||'').replace(/^\s*\$/,'').replace(/\s*(=:?|:=|\s:)\s*$/,'').trim().toLowerCase();
 const sameDuty=(a,b)=>a===b||a.replace(/s$/,'')===b.replace(/s$/,'');
 function dutyMap(root,skip){
   const m=[];(function w(n){n.children.forEach(c=>{if(c===skip)return;const p=dutyParse(c.text);if(p&&!WALKIDS.has(c.id))p.items.forEach(it=>m.push({d:dutyKey(it.d),areas:it.areas,who:p.people.map(personName)}));w(c)})})(root);return m;
@@ -1834,7 +1834,8 @@ function callIndex(){
   (function w(h){
     let impl=null,looked=false,staff=null;
     h.children.forEach(c=>{
-      if(!WALKIDS.has(c.id)){
+      /* walkabout lists count too ($Tables): their lines keep the walkabout look */
+      if(!isWalk(c.text)){
         const p=callParse(c.text);
         if(p)out.set(c.id,{n:c,p,people:p.people,implied:false,h});
         else if(!dutyParse(c.text)&&h!==d.root){
@@ -1861,7 +1862,10 @@ function markCalls(only){
   const els=only?[only]:list.querySelectorAll('.txt');
   els.forEach(t=>{
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
-    const x=CALLS.get(t.dataset.id);if(!x)return;const p=x.p;
+    const x=CALLS.get(t.dataset.id);if(!x)return;
+    /* a walkabout line keeps its look, with who has it added at the end */
+    if(WALKIDS.has(x.n.id)&&walkParseN(x.n)){const f=t.querySelector('.mgrid')?t.querySelector('.mgrid').children[1]:null;if(f&&!f.querySelector('.cwho'))f.insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+'"> › '+x.people.map(esc).join(x.implied?' / ':', ')+'</span>');return}
+    const p=x.p;
     if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+(p.table?' tbl':'')+'">'+esc(p.code)+'</span>':'')+
       '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
