@@ -3215,12 +3215,6 @@ function fillWalk(){
   };
   names.forEach(nm=>add('$'+nm,hs.filter(h=>walkName(h)===nm)));
   if(new Set(tops.map(walkName)).size>1)add('All lists',tops);
-  if(hs.length&&pdf){
-    const g=document.createElement('button');g.className='mi';g.type='button';g.textContent='PDF photos in colour';
-    g.setAttribute('aria-pressed',String(store.settings.pdfGrey!==true));
-    g.addEventListener('click',()=>{store.settings.pdfGrey=!store.settings.pdfGrey;save();g.setAttribute('aria-pressed',String(!store.settings.pdfGrey));toast(store.settings.pdfGrey?'PDF photos in black and white':'PDF photos in colour')});
-    box.append(g);
-  }
   if(hs.length){
     /* on: list name, sub-headings and Machine | Fault rows; off: just the machines and faults */
     const t=document.createElement('button');t.className='mi';t.type='button';t.textContent='Copy with headings';
@@ -3392,7 +3386,7 @@ window.tlPrintWalk=async function(hs){
     h+='<tr'+(r.done?' class="done"':'')+'><td class="m">'+esc(r.c[0])+'</td><td>'+esc(r.c[1])+(r.done?' <em>(fixed)</em>':'')+
       (r.imgs.length?'<div class="ph">'+r.imgs.map(x=>'<figure><img data-img="'+esc(x.k)+'" alt="">'+(x.c?'<figcaption>'+esc(x.c)+'</figcaption>':'')+'</figure>').join('')+'</div>':'')+'</td></tr>';
   });
-  close();box.innerHTML=h;box.classList.add('wrep');box.classList.toggle('grey',!!store.settings.pdfGrey);
+  close();box.innerHTML=h;box.classList.add('wrep');box.classList.remove('grey');
   /* wait for the photos before printing */
   await Promise.all([...box.querySelectorAll('img[data-img]')].map(async im=>{
     const u=await imgURL(im.dataset.img);if(!u){im.closest('figure').remove();return}
