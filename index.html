@@ -356,6 +356,15 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .dsn{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .dsw{min-width:0}
 .tagpop button.dopt{font-weight:600}
+.dname{font-weight:600}
+.dsep{color:var(--muted)}
+.dar{font-weight:500;opacity:.8;margin-left:6px;font-family:var(--f-mono);font-size:12px}
+.dsa{color:var(--muted);font-family:var(--f-mono);font-size:12px}
+.dag{display:flex;flex-wrap:wrap;gap:6px}
+.dai{font-size:13px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+.dai b{font-family:var(--f-mono);margin-right:2px}
+.dai.two{border-color:var(--avg)}
+.dsmiss{font-size:13px;color:var(--avg);font-weight:600}
 .acd{font-family:var(--f-mono);font-size:11.5px;line-height:20px;color:var(--tot);background:var(--tot-soft);border-radius:5px;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .acd.soon{color:var(--surface);background:var(--tot)}
 .acd.past{color:var(--muted);background:none;border:1px solid var(--line)}
@@ -1747,36 +1756,53 @@ function markWalk(only){
 }
 /* ---------- Duties: @Mbasa > tables, floor gives Mbasa those duties. Several people: @Mbasa, @Presella > floor.
    Under the list, a summary shows who is on each duty ---------- */
-const DUTY_RE=/^\s*((?:@[\p{L}\p{N}_.-]+\s*,?\s*)+)>\s*(.*)$/u;
+/* Name > duty, duty (areas): the @ is optional, and numbers in brackets after a duty are its areas:
+   Mbasa > tables, floor (1,4,6). Several people: Thabo, Lee > cage */
+const DUTY_RE=/^\s*(@?[\p{L}][\p{L}\p{N}'._-]*(?:\s+[\p{L}][\p{L}\p{N}'._-]*)?(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*(?:\s+[\p{L}][\p{L}\p{N}'._-]*)?)*)\s*>\s*(.*)$/u;
+function splitTop(t){const o=[];let d=0,cur='';for(const c of t){if(c==='(')d++;if(c===')')d=Math.max(0,d-1);if((c===','||c===';')&&!d){o.push(cur);cur=''}else cur+=c}o.push(cur);return o.map(x=>x.trim()).filter(Boolean)}
+function areaList(t){const o=[];t.split(/[\s,;]+/).filter(Boolean).forEach(x=>{const m=x.match(/^(\d+)-(\d+)$/);if(m&&+m[2]>=+m[1]&&+m[2]-+m[1]<50){for(let i=+m[1];i<=+m[2];i++)o.push(String(i))}else o.push(x)});return[...new Set(o)]}
 function dutyParse(t){
-  const m=(t||'').match(DUTY_RE);if(!m)return null;
-  const people=m[1].match(/@[\p{L}\p{N}_.-]+/gu).map(x=>x.slice(1).replace(/\.$/,''));
-  const duties=m[2].split(/\s*[,;]\s*/).map(x=>plain(x).trim()).filter(Boolean);
-  return{people,duties};
+  if(isQuery(t||'')||isWalk(t||''))return null;
+  const m=plain(t||'').match(DUTY_RE);if(!m)return null;
+  const people=m[1].split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
+  const items=splitTop(m[2]).map(x=>{const q=x.match(/^(.*?)\s*\(([^()]*)\)\s*$/);return q?{d:q[1].trim()||'areas',areas:areaList(q[2])}:{d:x,areas:[]}});
+  return{people,duties:items.map(x=>x.d),items};
 }
 const dutyKey=d=>d.toLowerCase();
 const dutyHue=d=>{let h=0;for(const c of dutyKey(d))h=(h*31+c.charCodeAt(0))%360;return h};
-const dutyChip=d=>'<span class="duty" style="--h:'+dutyHue(d)+'">'+esc(d)+'</span>';
+const dutyChip=(d,areas)=>'<span class="duty" style="--h:'+dutyHue(d)+'">'+esc(d)+(areas&&areas.length?'<span class="dar">'+areas.map(esc).join(', ')+'</span>':'')+'</span>';
+const personHtml=x=>x[0]==='@'?'<span class="tag" data-tag="'+esc(x)+'">'+esc(x)+'</span>':'<span class="dname">'+esc(x)+'</span>';
+const personName=x=>x.replace(/^@/,'');
 function markDuties(only){
   const els=only?[only]:list.querySelectorAll('.txt');
   els.forEach(t=>{
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
-    const n=node(t.dataset.id);if(!n)return;const p=dutyParse(n.text);if(!p)return;
-    t.innerHTML='<span class="dline" contenteditable="false">'+p.people.map(x=>'<span class="tag" data-tag="@'+esc(x)+'">@'+esc(x)+'</span>').join(' ')+'<span class="darr" aria-label="on">›</span>'+(p.duties.map(dutyChip).join('')||'<span class="mrep">no duty yet</span>')+'</span>';
+    const n=node(t.dataset.id);if(!n||WALKIDS.has(n.id))return;const p=dutyParse(n.text);if(!p)return;
+    t.innerHTML='<span class="dline" contenteditable="false"><span>'+p.people.map(personHtml).join(', ')+'</span>'+'<span class="darr" aria-label="on">›</span>'+(p.items.map(x=>dutyChip(x.d,x.areas)).join('')||'<span class="mrep">no duty yet</span>')+'</span>';
   });
   if(only)return;
-  /* the summary under each list of duties */
+  /* the summary under each list of duties: who is on each duty, and who covers each area */
   list.querySelectorAll('.dutysum').forEach(x=>x.remove());
   const seen=new Set();
   list.querySelectorAll('.kids').forEach(k=>{
     const wrap=k.parentElement,pn=wrap&&node(wrap.dataset.id);if(!pn||seen.has(pn.id))return;seen.add(pn.id);
-    const by=new Map();let lines=0;
-    pn.children.forEach(c=>{const p=dutyParse(c.text);if(!p)return;lines++;p.duties.forEach(d=>{const key=dutyKey(d);if(!by.has(key))by.set(key,{d,who:[]});const e=by.get(key);p.people.forEach(w=>{if(!e.who.includes(w))e.who.push(w)})})});
+    const by=new Map(),areas=new Map();let lines=0;
+    pn.children.forEach(c=>{if(WALKIDS.has(c.id))return;const p=dutyParse(c.text);if(!p)return;lines++;
+      p.items.forEach(it=>{const key=dutyKey(it.d);if(!by.has(key))by.set(key,{d:it.d,who:[]});const e=by.get(key);
+        p.people.forEach(w=>{const nm=personName(w);if(!e.who.some(x=>x.n===nm))e.who.push({n:nm,a:it.areas})});
+        it.areas.forEach(a=>{if(!areas.has(a))areas.set(a,[]);p.people.forEach(w=>{const nm=personName(w);if(!areas.get(a).includes(nm))areas.get(a).push(nm)})})})});
     if(lines<2||!by.size)return;
     const rows=[...by.values()].sort((a,b)=>b.who.length-a.who.length||a.d.localeCompare(b.d));
     const box=document.createElement('div');box.className='dutysum';
-    box.innerHTML='<div class="dsh">By duty</div>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(esc).join(', ')+'</span></div>').join('');
-    k.after(box);
+    let h='<div class="dsh">By duty</div>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(w=>esc(w.n)+(w.a.length?' <span class="dsa">('+w.a.map(esc).join(',')+')</span>':'')).join(', ')+'</span></div>').join('');
+    if(areas.size){
+      const al=[...areas.entries()].sort((a,b)=>(+a[0]-+b[0])||a[0].localeCompare(b[0]));
+      const nums=al.map(x=>+x[0]).filter(x=>Number.isInteger(x));
+      const miss=[];if(nums.length){for(let i=Math.min(...nums);i<=Math.max(...nums);i++)if(!areas.has(String(i)))miss.push(i)}
+      h+='<div class="dsh">By area</div><div class="dag">'+al.map(([a,w])=>'<span class="dai'+(w.length>1?' two':'')+'"><b>'+esc(a)+'</b> '+w.map(esc).join(' & ')+'</span>').join('')+'</div>'+
+        (miss.length?'<div class="dsmiss">No one on area '+miss.join(', ')+'</div>':'');
+    }
+    box.innerHTML=h;k.after(box);
   });
 }
 /* duties used anywhere, most used first, for suggestions after > */
@@ -1786,8 +1812,9 @@ function knownDuties(){
   return[...c.values()].sort((a,b)=>b.n-a.n||a.d.localeCompare(b.d));
 }
 function dutyItems(t,txt,a){
-  const before=txt.slice(0,a);if(!/^\s*(?:@[\p{L}\p{N}_.-]+\s*,?\s*)+>/u.test(before))return null;
-  const w=before.match(/[>,;]\s*([^,;>]*)$/);if(!w)return null;
+  const before=txt.slice(0,a);if(!/>/.test(before)||!dutyParse(before.replace(/>\s*$/,'> x')))return null;
+  if(/\([^)]*$/.test(before))return null;
+  const w=before.match(/[>,;]\s*([^,;>()]*)$/);if(!w)return null;
   const typed=w[1],start=a-typed.length,end=a+txt.slice(a).match(/^[^,;]*/)[0].length;
   const have=new Set((dutyParse(txt)||{duties:[]}).duties.map(dutyKey));
   const lt=typed.trim().toLowerCase();
