@@ -368,6 +368,7 @@ details.dutysum[open]{gap:6px}
 .cfault{min-width:0}
 .cdone{text-decoration:line-through;color:var(--muted)}
 .cimp{color:var(--muted);font-style:italic}
+.wtime{margin-right:8px;vertical-align:top;line-height:26px}
 .ccount{font:600 12px/1 var(--f-mono);color:var(--accent);background:var(--accent-soft);border:0;border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
 .ccount[aria-expanded="true"]{background:var(--accent);color:var(--surface)}
 .callist{margin:0 0 6px 42px;border-left:2px solid var(--accent-soft);padding-left:8px;display:grid;gap:2px}
@@ -1450,6 +1451,8 @@ function walkBrace(list){
   return[...new Set(out)];
 }
 function walkParse(t){
+  /* a time in front (18:00 BJ2 shuffler) is for your notes: it is left out of the walkabout, its copy and PDF */
+  t=(t||'').replace(/^\s*\d{1,2}:\d{2}\s+/,'');
   const br=(t||'').match(/^\s*(.*?)\s*\{([^{}]*)\}\s*$/);
   if(br&&!/^\s*\$/.test(t)){const ms=walkBrace(br[2]);if(ms.length)return{machines:ms,fault:br[1].trim(),table:ms.every(x=>/^[A-Z]/.test(x))}}
   /* named tables with a hyphen: Stadium-BAC Shuffler faulty, Stadium-BJ2 Not reading cards */
@@ -1761,15 +1764,16 @@ function markWalk(only){
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
     const n=node(t.dataset.id);if(!n||!WALKIDS.has(n.id))return;
     const p=walkParseN(n);if(!p||t.querySelector('.mchs'))return;
+    const tm=(n.text.match(/^\s*(\d{1,2}:\d{2})\s+/)||[])[1],tmH=tm?'<span class="ctime wtime">'+tm+'</span>':'';
     const chips=p.bank&&!p.run?'<span class="mch">'+p.bank+'</span>'
       :p.machines.map(m=>'<span class="mch'+(p.table?' tbl':'')+'">'+m+'</span>').join('');
     if(p.machines.length>=1){
       /* one row per machine; the fault repeats in a lighter colour */
       const rep=esc(plain(p.fault));
-      t.innerHTML='<span class="mgrid" contenteditable="false">'+p.machines.map((m,i)=>'<span class="mch'+(p.table?' tbl':'')+'">'+m+'</span>'+(i||p.inh?'<span class="mrep">'+rep+(p.block?' · '+esc(plain(p.block)):'')+'</span>':'<span class="mf">'+fmtText(p.fault)+(p.block?'<span class="mrep"> · '+esc(plain(p.block))+'</span>':'')+'</span>')).join('')+'</span>';
+      t.innerHTML=tmH+'<span class="mgrid" contenteditable="false">'+p.machines.map((m,i)=>'<span class="mch'+(p.table?' tbl':'')+'">'+m+'</span>'+(i||p.inh?'<span class="mrep">'+rep+(p.block?' · '+esc(plain(p.block)):'')+'</span>':'<span class="mf">'+fmtText(p.fault)+(p.block?'<span class="mrep"> · '+esc(plain(p.block))+'</span>':'')+'</span>')).join('')+'</span>';
       return;
     }
-    t.innerHTML='<span class="mchs" contenteditable="false">'+chips+'</span>'+(p.inh?'<span class="mrep">'+esc(plain(p.fault))+'</span>':fmtText(p.fault)+(p.block?'<span class="mrep"> · '+esc(plain(p.block))+'</span>':''));
+    t.innerHTML=tmH+'<span class="mchs" contenteditable="false">'+chips+'</span>'+(p.inh?'<span class="mrep">'+esc(plain(p.fault))+'</span>':fmtText(p.fault)+(p.block?'<span class="mrep"> · '+esc(plain(p.block))+'</span>':''));
   });
 }
 /* ---------- Duties: @Mbasa > tables, floor gives Mbasa those duties. Several people: @Mbasa, @Presella > floor.
