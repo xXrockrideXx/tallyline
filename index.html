@@ -345,6 +345,17 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .aires small{display:block;color:var(--muted);font-size:12.5px}
 .aires .pr{margin-left:auto;font-family:var(--f-mono);color:var(--tot);white-space:nowrap}
 .aibusy{color:var(--muted);font-size:14px}
+.dline{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}
+.darr{color:var(--muted);font-weight:600;padding:0 1px}
+.duty{font-size:13px;font-weight:600;line-height:1;padding:4px 8px;border-radius:999px;color:hsl(var(--h) 55% 30%);background:hsl(var(--h) 65% 91%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .duty{color:hsl(var(--h) 70% 78%);background:hsl(var(--h) 35% 22%)}}
+:root[data-theme="dark"] .duty{color:hsl(var(--h) 70% 78%);background:hsl(var(--h) 35% 22%)}
+.dutysum{margin:4px 0 8px 42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:6px;max-width:520px}
+.dsh{font-size:12px;color:var(--muted);font-weight:600}
+.dsr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.dsn{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.dsw{min-width:0}
+.tagpop button.dopt{font-weight:600}
 .acd{font-family:var(--f-mono);font-size:11.5px;line-height:20px;color:var(--tot);background:var(--tot-soft);border-radius:5px;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .acd.soon{color:var(--surface);background:var(--tot)}
 .acd.past{color:var(--muted);background:none;border:1px solid var(--line)}
@@ -1510,7 +1521,7 @@ function evaluate(root){
         group(c,depth+1);count=0;
         for(const x of c.children){
           if(isQuery(x.text)||isQueryHolder(x))continue;
-          const e=EV.get(x.id),n=calcMode(x.text)==='count'?(e?e.count:0):nameCount(x.text);
+          const e=EV.get(x.id),dp=dutyParse(x.text),n=calcMode(x.text)==='count'?(e?e.count:0):dp?dp.people.length:nameCount(x.text);
           if(e&&calcMode(x.text)!=='count'&&isNameList(x.text))e.names=n;
           count+=n;
         }
@@ -1708,6 +1719,7 @@ function refreshResults(){
     line.after(box);
   });
   markWalk();
+  markDuties();
   markVars();
   alarmChips();
   /* when zoomed in, the bullet shown as the heading keeps its value and count */
@@ -1732,6 +1744,55 @@ function markWalk(only){
     }
     t.innerHTML='<span class="mchs" contenteditable="false">'+chips+'</span>'+(p.inh?'<span class="mrep">'+esc(plain(p.fault))+'</span>':fmtText(p.fault)+(p.block?'<span class="mrep"> · '+esc(plain(p.block))+'</span>':''));
   });
+}
+/* ---------- Duties: @Mbasa > tables, floor gives Mbasa those duties. Several people: @Mbasa, @Presella > floor.
+   Under the list, a summary shows who is on each duty ---------- */
+const DUTY_RE=/^\s*((?:@[\p{L}\p{N}_.-]+\s*,?\s*)+)>\s*(.*)$/u;
+function dutyParse(t){
+  const m=(t||'').match(DUTY_RE);if(!m)return null;
+  const people=m[1].match(/@[\p{L}\p{N}_.-]+/gu).map(x=>x.slice(1).replace(/\.$/,''));
+  const duties=m[2].split(/\s*[,;]\s*/).map(x=>plain(x).trim()).filter(Boolean);
+  return{people,duties};
+}
+const dutyKey=d=>d.toLowerCase();
+const dutyHue=d=>{let h=0;for(const c of dutyKey(d))h=(h*31+c.charCodeAt(0))%360;return h};
+const dutyChip=d=>'<span class="duty" style="--h:'+dutyHue(d)+'">'+esc(d)+'</span>';
+function markDuties(only){
+  const els=only?[only]:list.querySelectorAll('.txt');
+  els.forEach(t=>{
+    if(t.dataset.raw||t.classList.contains('tabrow'))return;
+    const n=node(t.dataset.id);if(!n)return;const p=dutyParse(n.text);if(!p)return;
+    t.innerHTML='<span class="dline" contenteditable="false">'+p.people.map(x=>'<span class="tag" data-tag="@'+esc(x)+'">@'+esc(x)+'</span>').join(' ')+'<span class="darr" aria-label="on">›</span>'+(p.duties.map(dutyChip).join('')||'<span class="mrep">no duty yet</span>')+'</span>';
+  });
+  if(only)return;
+  /* the summary under each list of duties */
+  list.querySelectorAll('.dutysum').forEach(x=>x.remove());
+  const seen=new Set();
+  list.querySelectorAll('.kids').forEach(k=>{
+    const wrap=k.parentElement,pn=wrap&&node(wrap.dataset.id);if(!pn||seen.has(pn.id))return;seen.add(pn.id);
+    const by=new Map();let lines=0;
+    pn.children.forEach(c=>{const p=dutyParse(c.text);if(!p)return;lines++;p.duties.forEach(d=>{const key=dutyKey(d);if(!by.has(key))by.set(key,{d,who:[]});const e=by.get(key);p.people.forEach(w=>{if(!e.who.includes(w))e.who.push(w)})})});
+    if(lines<2||!by.size)return;
+    const rows=[...by.values()].sort((a,b)=>b.who.length-a.who.length||a.d.localeCompare(b.d));
+    const box=document.createElement('div');box.className='dutysum';
+    box.innerHTML='<div class="dsh">By duty</div>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(esc).join(', ')+'</span></div>').join('');
+    k.after(box);
+  });
+}
+/* duties used anywhere, most used first, for suggestions after > */
+function knownDuties(){
+  const c=new Map();
+  store.docs.forEach(d=>{if(d.type!=='outline')return;(function w(n){n.children.forEach(x=>{const p=dutyParse(x.text);if(p)p.duties.forEach(y=>{const k=dutyKey(y);const e=c.get(k)||{d:y,n:0};e.n++;c.set(k,e)});w(x)})})(d.root)});
+  return[...c.values()].sort((a,b)=>b.n-a.n||a.d.localeCompare(b.d));
+}
+function dutyItems(t,txt,a){
+  const before=txt.slice(0,a);if(!/^\s*(?:@[\p{L}\p{N}_.-]+\s*,?\s*)+>/u.test(before))return null;
+  const w=before.match(/[>,;]\s*([^,;>]*)$/);if(!w)return null;
+  const typed=w[1],start=a-typed.length,end=a+txt.slice(a).match(/^[^,;]*/)[0].length;
+  const have=new Set((dutyParse(txt)||{duties:[]}).duties.map(dutyKey));
+  const lt=typed.trim().toLowerCase();
+  const items=knownDuties().filter(x=>x.d.toLowerCase().startsWith(lt)&&!(have.has(dutyKey(x.d))&&dutyKey(x.d)!==lt)&&dutyKey(x.d)!==lt).slice(0,10).map(x=>({kind:'duty',label:x.d,sub:x.n+(x.n===1?' time':' times'),insert:x.d,title:'Duty'}));
+  return{start,end,items,soft:!typed};
 }
 function markVars(only){
   const names=Object.keys(VARS).filter(k=>/^[A-Za-z_]\w*$/.test(k));
@@ -2077,7 +2138,7 @@ list.addEventListener('focusout',e=>{
   const t=e.target;
   if(t.classList.contains('txt')){
     const n=node(t.dataset.id);
-    if(n&&t.isConnected){t.innerHTML=fmtText(n.text);delete t.dataset.raw;hydrateImgs(t);markWalk(t);markVars(t);if(isRow(n.text)||t.closest('.trow'))applyTables()}
+    if(n&&t.isConnected){t.innerHTML=fmtText(n.text);delete t.dataset.raw;hydrateImgs(t);markWalk(t);markDuties(t);markVars(t);if(isRow(n.text)||t.closest('.trow'))applyTables()}
   }else if(t.classList.contains('note')){
     const n=node(t.dataset.id);
     if(n&&!n.note){n.note=null;t.remove();save()}
@@ -2266,7 +2327,7 @@ function tagCheck(t){
   }else{
     const m=before.match(/(^|\s)([#@])([\p{L}\p{N}_.-]*)$/u);
     if(!m){
-      const v=varItems(t,txt,a);
+      const v=dutyItems(t,txt,a)||varItems(t,txt,a);
       if(!v){hideTags();return}
       ({start,end,items}=v);
       if(!items.length){hideTags();return}
@@ -2313,6 +2374,7 @@ function drawTags(){
     b.innerHTML='<span></span><small></small>';b.querySelector('span').textContent=x.label;b.querySelector('small').textContent=x.sub;
     if(x.kind==='link')b.style.color='var(--ink)';
     if(x.kind==='var')b.classList.add('vopt');
+    if(x.kind==='duty')b.classList.add('dopt');
     if(x.title)b.title=x.title;
     tagPop.append(b);
   });
@@ -2332,7 +2394,7 @@ function placeTags(t){
 function acceptTag(k){
   const u=tagUI,t=u.el,n=t&&node(t.dataset.id),item=u.items[k];if(!n||!item)return;
   const txt=t.textContent,rest=txt.slice(u.end);
-  const ins=item.insert+(rest.startsWith(' ')||(item.kind==='link'&&!rest)||item.kind==='var'?'':' ');
+  const ins=item.insert+(rest.startsWith(' ')||(item.kind==='link'&&!rest)||item.kind==='var'||item.kind==='duty'?'':' ');
   beginBurst();
   n.text=(txt.slice(0,u.start)+ins+rest).replace(/\n/g,' ');
   t.textContent=n.text;hideTags();setCaret(t,u.start+ins.length);refreshResults();save();
