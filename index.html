@@ -351,7 +351,13 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .duty{color:hsl(var(--h) 70% 78%);background:hsl(var(--h) 35% 22%)}}
 :root[data-theme="dark"] .duty{color:hsl(var(--h) 70% 78%);background:hsl(var(--h) 35% 22%)}
 .dutysum{margin:4px 0 8px 42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:6px;max-width:520px}
-.dsh{font-size:12px;color:var(--muted);font-weight:600}
+.dsh{font-size:12px;color:var(--muted);font-weight:600;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+.dsh::-webkit-details-marker{display:none}
+.dsh::before{content:'';width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+details.dutysum[open]>.dsh::before{transform:rotate(90deg)}
+.dsc{font-weight:400}
+details.dutysum:not([open]){padding:6px 10px;display:block}
+details.dutysum[open]{gap:6px}
 .dsr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
 .dsn{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 .dsw{min-width:0}
@@ -1785,6 +1791,8 @@ const dutyHue=d=>{let h=0;for(const c of dutyKey(d))h=(h*31+c.charCodeAt(0))%360
 const dutyChip=(d,areas)=>'<span class="duty" style="--h:'+dutyHue(d)+'">'+esc(d)+(areas&&areas.length?'<span class="dar">'+areas.map(esc).join(', ')+'</span>':'')+'</span>';
 const personHtml=x=>x[0]==='@'?'<span class="tag" data-tag="'+esc(x)+'">'+esc(x)+'</span>':'<span class="dname">'+esc(x)+'</span>';
 const personName=x=>x.replace(/^@/,'');
+/* the By duty summary starts folded; which ones you open is remembered on this device */
+const dutyOpen=new Set((()=>{try{return JSON.parse(localStorage.getItem('tallyline.dutyOpen')||'[]')}catch(e){return[]}})());
 function markDuties(only){
   const els=only?[only]:list.querySelectorAll('.txt');
   els.forEach(t=>{
@@ -1794,7 +1802,7 @@ function markDuties(only){
   });
   if(only)return;
   /* the summary under each list of duties: who is on each duty, with their areas */
-  list.querySelectorAll('.dutysum:not(.callsum)').forEach(x=>x.remove());
+  list.querySelectorAll('.dutysum').forEach(x=>x.remove());
   const seen=new Set();
   list.querySelectorAll('.kids').forEach(k=>{
     const wrap=k.parentElement,pn=wrap&&node(wrap.dataset.id);if(!pn||seen.has(pn.id))return;seen.add(pn.id);
@@ -1805,8 +1813,9 @@ function markDuties(only){
         it.areas.forEach(a=>{if(!areas.has(a))areas.set(a,[]);p.people.forEach(w=>{const nm=personName(w);if(!areas.get(a).includes(nm))areas.get(a).push(nm)})})})});
     if(lines<2||!by.size)return;
     const rows=[...by.values()].sort((a,b)=>b.who.length-a.who.length||a.d.localeCompare(b.d));
-    const box=document.createElement('div');box.className='dutysum';
-    let h='<div class="dsh">By duty</div>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(w=>esc(w.n)+(w.a.length?' <span class="dsa">('+w.a.map(esc).join(',')+')</span>':'')).join(', ')+'</span></div>').join('');
+    const box=document.createElement('details');box.className='dutysum';box.open=dutyOpen.has(pn.id);
+    box.addEventListener('toggle',()=>{if(box.open)dutyOpen.add(pn.id);else dutyOpen.delete(pn.id);try{localStorage.setItem('tallyline.dutyOpen',JSON.stringify([...dutyOpen]))}catch(e){}});
+    let h='<summary class="dsh">By duty <span class="dsc">'+rows.length+(rows.length===1?' duty':' duties')+'</span></summary>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(w=>esc(w.n)+(w.a.length?' <span class="dsa">('+w.a.map(esc).join(',')+')</span>':'')).join(', ')+'</span></div>').join('');
     box.innerHTML=h;k.after(box);
   });
 }
@@ -1871,18 +1880,7 @@ function markCalls(only){
       '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
   });
   if(only)return;
-  /* under a list of calls: how many each person got, and which */
-  list.querySelectorAll('.callsum,.ccount,.callist').forEach(e=>e.remove());
-  const byHead=new Map();CALLS.forEach(x=>{if(!byHead.has(x.h.id))byHead.set(x.h.id,[]);byHead.get(x.h.id).push(x)});
-  list.querySelectorAll('.kids').forEach(k=>{
-    const wrap=k.parentElement,cs=wrap&&byHead.get(wrap.dataset.id);if(!cs||cs.length<2)return;
-    const by=new Map(),done=cs.filter(x=>x.n.done).length;
-    cs.forEach(x=>x.people.forEach(w=>{if(!by.has(w))by.set(w,[]);by.get(w).push(x)}));
-    const rows=[...by.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
-    const box=document.createElement('div');box.className='dutysum callsum';
-    box.innerHTML='<div class="dsh">'+cs.length+' calls'+(done?' · '+done+' done':'')+' · by person</div>'+rows.map(([w,l])=>'<div class="dsr"><span class="dname">'+esc(w)+'</span><span class="dsn">'+l.length+'</span><span class="dsw">'+l.map(x=>'<span class="'+(x.n.done?'cdone':'')+'">'+esc(callShort(x))+'</span>').join(', ')+'</span></div>').join('');
-    (wrap.querySelector(':scope>.dutysum')||k).after(box);
-  });
+  list.querySelectorAll('.ccount,.callist').forEach(e=>e.remove());
   /* in the Staff list: each person's number of calls on that day; tap it to list them */
   const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
   list.querySelectorAll('.node').forEach(nd=>{
