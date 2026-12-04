@@ -1825,24 +1825,28 @@ const TIME_CALL=/^\s*(\d{1,2}:\d{2})\s+(.+)$/;
 const headKey=t=>plain(t||'').replace(/\s*(=:?|:=|\s:)\s*$/,'').trim().toLowerCase();
 const sameDuty=(a,b)=>a===b||a.replace(/s$/,'')===b.replace(/s$/,'');
 function dutyMap(root,skip){
-  const m=[];(function w(n){n.children.forEach(c=>{if(c===skip)return;const p=dutyParse(c.text);if(p&&!WALKIDS.has(c.id))p.duties.forEach(d=>m.push({d:dutyKey(d),who:p.people.map(personName)}));w(c)})})(root);return m;
+  const m=[];(function w(n){n.children.forEach(c=>{if(c===skip)return;const p=dutyParse(c.text);if(p&&!WALKIDS.has(c.id))p.items.forEach(it=>m.push({d:dutyKey(it.d),areas:it.areas,who:p.people.map(personName)}));w(c)})})(root);return m;
 }
 let CALLS=null;
 /* every call in this document: who it went to, and whether that was worked out from the duty list */
 function callIndex(){
   const d=cur(),out=new Map();
   (function w(h){
-    let impl=null,looked=false;
+    let impl=null,looked=false,staff=null;
     h.children.forEach(c=>{
       if(!WALKIDS.has(c.id)){
         const p=callParse(c.text);
         if(p)out.set(c.id,{n:c,p,people:p.people,implied:false,h});
         else if(!dutyParse(c.text)&&h!==d.root){
+          /* the nearest Staff list above: the heading's own duty (Tables), and the areas people cover (floor 1,4,6) */
           if(!looked){looked=true;const key=headKey(h.text);
-            if(key)for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h).filter(x=>sameDuty(x.d,key));if(dm.length){impl=[...new Set(dm.flatMap(x=>x.who))];break}if(a.id==='root')break}}
-          if(impl){const t=plain(c.text),q=t.match(LOOSE_CALL),r=!q&&t.match(TIME_CALL);
-            if(q)out.set(c.id,{n:c,p:{time:q[1]||'',code:q[2].toUpperCase(),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()},people:impl,implied:true,h});
-            else if(r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:impl,implied:true,h})}
+            for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h);if(dm.length){staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
+          if(staff){const t=plain(c.text),q=t.match(LOOSE_CALL),r=!q&&t.match(TIME_CALL);
+            let who=impl;
+            /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
+            if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
+            if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:q[2].toUpperCase(),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()},people:who,implied:true,h});
+            else if(who&&r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:who,implied:true,h})}
         }
       }
       w(c);
