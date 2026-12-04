@@ -1781,7 +1781,7 @@ function markDuties(only){
     t.innerHTML='<span class="dline" contenteditable="false"><span>'+p.people.map(personHtml).join(', ')+'</span>'+'<span class="darr" aria-label="on">›</span>'+(p.items.map(x=>dutyChip(x.d,x.areas)).join('')||'<span class="mrep">no duty yet</span>')+'</span>';
   });
   if(only)return;
-  /* the summary under each list of duties: who is on each duty, and who covers each area */
+  /* the summary under each list of duties: who is on each duty, with their areas */
   list.querySelectorAll('.dutysum').forEach(x=>x.remove());
   const seen=new Set();
   list.querySelectorAll('.kids').forEach(k=>{
@@ -1795,13 +1795,6 @@ function markDuties(only){
     const rows=[...by.values()].sort((a,b)=>b.who.length-a.who.length||a.d.localeCompare(b.d));
     const box=document.createElement('div');box.className='dutysum';
     let h='<div class="dsh">By duty</div>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(w=>esc(w.n)+(w.a.length?' <span class="dsa">('+w.a.map(esc).join(',')+')</span>':'')).join(', ')+'</span></div>').join('');
-    if(areas.size){
-      const al=[...areas.entries()].sort((a,b)=>(+a[0]-+b[0])||a[0].localeCompare(b[0]));
-      const nums=al.map(x=>+x[0]).filter(x=>Number.isInteger(x));
-      const miss=[];if(nums.length){for(let i=Math.min(...nums);i<=Math.max(...nums);i++)if(!areas.has(String(i)))miss.push(i)}
-      h+='<div class="dsh">By area</div><div class="dag">'+al.map(([a,w])=>'<span class="dai'+(w.length>1?' two':'')+'"><b>'+esc(a)+'</b> '+w.map(esc).join(' & ')+'</span>').join('')+'</div>'+
-        (miss.length?'<div class="dsmiss">No one on area '+miss.join(', ')+'</div>':'');
-    }
     box.innerHTML=h;k.after(box);
   });
 }
