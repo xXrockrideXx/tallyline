@@ -361,6 +361,13 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .ctime{font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
 .cfault{min-width:0}
 .cdone{text-decoration:line-through;color:var(--muted)}
+.cimp{color:var(--muted);font-style:italic}
+.ccount{font:600 12px/1 var(--f-mono);color:var(--accent);background:var(--accent-soft);border:0;border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.ccount[aria-expanded="true"]{background:var(--accent);color:var(--surface)}
+.callist{margin:0 0 6px 42px;border-left:2px solid var(--accent-soft);padding-left:8px;display:grid;gap:2px}
+.callrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;text-align:left;background:none;border:0;padding:5px 6px;border-radius:6px;font:inherit;font-size:14px;color:inherit;cursor:pointer}
+.callrow:hover{background:var(--accent-soft)}
+.callrow.cdone span{text-decoration:line-through;color:var(--muted)}
 .dsep{color:var(--muted)}
 .dar{font-weight:500;opacity:.8;margin-left:6px;font-family:var(--f-mono);font-size:12px}
 .dsa{color:var(--muted);font-family:var(--f-mono);font-size:12px}
@@ -1787,7 +1794,7 @@ function markDuties(only){
   });
   if(only)return;
   /* the summary under each list of duties: who is on each duty, with their areas */
-  list.querySelectorAll('.dutysum').forEach(x=>x.remove());
+  list.querySelectorAll('.dutysum:not(.callsum)').forEach(x=>x.remove());
   const seen=new Set();
   list.querySelectorAll('.kids').forEach(k=>{
     const wrap=k.parentElement,pn=wrap&&node(wrap.dataset.id);if(!pn||seen.has(pn.id))return;seen.add(pn.id);
@@ -1812,28 +1819,88 @@ function callParse(t){
   const body=m[2].trim(),c=body.match(/^([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
   return{time:m[1]||'',code:c?c[1].toUpperCase():'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:m[3].split(/\s*,\s*/).map(x=>x.replace(/^@/,''))};
 }
+/* a call written without "> @person" under a heading such as Tables goes to whoever has that duty in the Staff list */
+const LOOSE_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/;
+const TIME_CALL=/^\s*(\d{1,2}:\d{2})\s+(.+)$/;
+const headKey=t=>plain(t||'').replace(/\s*(=:?|:=|\s:)\s*$/,'').trim().toLowerCase();
+const sameDuty=(a,b)=>a===b||a.replace(/s$/,'')===b.replace(/s$/,'');
+function dutyMap(root,skip){
+  const m=[];(function w(n){n.children.forEach(c=>{if(c===skip)return;const p=dutyParse(c.text);if(p&&!WALKIDS.has(c.id))p.duties.forEach(d=>m.push({d:dutyKey(d),who:p.people.map(personName)}));w(c)})})(root);return m;
+}
+let CALLS=null;
+/* every call in this document: who it went to, and whether that was worked out from the duty list */
+function callIndex(){
+  const d=cur(),out=new Map();
+  (function w(h){
+    let impl=null,looked=false;
+    h.children.forEach(c=>{
+      if(!WALKIDS.has(c.id)){
+        const p=callParse(c.text);
+        if(p)out.set(c.id,{n:c,p,people:p.people,implied:false,h});
+        else if(!dutyParse(c.text)&&h!==d.root){
+          if(!looked){looked=true;const key=headKey(h.text);
+            if(key)for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h).filter(x=>sameDuty(x.d,key));if(dm.length){impl=[...new Set(dm.flatMap(x=>x.who))];break}if(a.id==='root')break}}
+          if(impl){const t=plain(c.text),q=t.match(LOOSE_CALL),r=!q&&t.match(TIME_CALL);
+            if(q)out.set(c.id,{n:c,p:{time:q[1]||'',code:q[2].toUpperCase(),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()},people:impl,implied:true,h});
+            else if(r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:impl,implied:true,h})}
+        }
+      }
+      w(c);
+    });
+  })(d.root);
+  return out;
+}
+const callShort=x=>x.p.code||x.p.fault;
+const openCalls=new Set();
 function markCalls(only){
+  if(!only||!CALLS)CALLS=callIndex();
   const els=only?[only]:list.querySelectorAll('.txt');
   els.forEach(t=>{
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
-    const n=node(t.dataset.id);if(!n||WALKIDS.has(n.id))return;const p=callParse(n.text);if(!p)return;
+    const x=CALLS.get(t.dataset.id);if(!x)return;const p=x.p;
+    if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+(p.table?' tbl':'')+'">'+esc(p.code)+'</span>':'')+
-      '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span>'+p.people.map(x=>'<span class="tag" data-tag="@'+esc(x)+'">@'+esc(x)+'</span>').join(', ')+'</span></span>';
+      '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
   });
   if(only)return;
   /* under a list of calls: how many each person got, and which */
-  list.querySelectorAll('.callsum').forEach(x=>x.remove());
+  list.querySelectorAll('.callsum,.ccount,.callist').forEach(e=>e.remove());
+  const byHead=new Map();CALLS.forEach(x=>{if(!byHead.has(x.h.id))byHead.set(x.h.id,[]);byHead.get(x.h.id).push(x)});
   list.querySelectorAll('.kids').forEach(k=>{
-    const wrap=k.parentElement,pn=wrap&&node(wrap.dataset.id);if(!pn)return;
-    const by=new Map();let lines=0,open=0;
-    pn.children.forEach(c=>{const p=callParse(c.text);if(!p)return;lines++;if(!c.done)open++;p.people.forEach(w=>{if(!by.has(w))by.set(w,[]);by.get(w).push({code:p.code||p.fault,done:c.done,table:p.table})})});
-    if(lines<2)return;
+    const wrap=k.parentElement,cs=wrap&&byHead.get(wrap.dataset.id);if(!cs||cs.length<2)return;
+    const by=new Map(),done=cs.filter(x=>x.n.done).length;
+    cs.forEach(x=>x.people.forEach(w=>{if(!by.has(w))by.set(w,[]);by.get(w).push(x)}));
     const rows=[...by.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
     const box=document.createElement('div');box.className='dutysum callsum';
-    box.innerHTML='<div class="dsh">'+lines+' calls'+(open<lines?' · '+(lines-open)+' done':'')+' · by person</div>'+rows.map(([w,cs])=>'<div class="dsr"><span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span><span class="dsn">'+cs.length+'</span><span class="dsw">'+cs.map(x=>'<span class="'+(x.done?'cdone':'')+'">'+esc(x.code)+'</span>').join(', ')+'</span></div>').join('');
+    box.innerHTML='<div class="dsh">'+cs.length+' calls'+(done?' · '+done+' done':'')+' · by person</div>'+rows.map(([w,l])=>'<div class="dsr"><span class="dname">'+esc(w)+'</span><span class="dsn">'+l.length+'</span><span class="dsw">'+l.map(x=>'<span class="'+(x.n.done?'cdone':'')+'">'+esc(callShort(x))+'</span>').join(', ')+'</span></div>').join('');
     (wrap.querySelector(':scope>.dutysum')||k).after(box);
   });
+  /* in the Staff list: each person's number of calls on that day; tap it to list them */
+  const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
+  list.querySelectorAll('.node').forEach(nd=>{
+    const n=node(nd.dataset.id);if(!n||WALKIDS.has(n.id))return;const dp=dutyParse(n.text);if(!dp)return;
+    const staff=par(n.id),scope=staff&&staff.id!=='root'?(par(staff.id)||cur().root):cur().root;
+    const mine=[];dp.people.map(personName).forEach(w=>CALLS.forEach(x=>{if(x.people.some(q=>q.toLowerCase()===w.toLowerCase())&&under(x.n,scope)&&!mine.includes(x))mine.push(x)}));
+    if(!mine.length)return;
+    const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
+    const b=document.createElement('button');b.type='button';b.className='ccount';b.dataset.id=n.id;
+    const open=openCalls.has(n.id),left=mine.filter(x=>!x.n.done).length;
+    b.textContent=mine.length+(mine.length===1?' call':' calls');b.title=left+' still open. Tap to '+(open?'hide':'list')+' them';b.setAttribute('aria-expanded',String(open));
+    chips.prepend(b);
+    if(open){
+      const l=document.createElement('div');l.className='callist';
+      mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+(x.p.table?' tbl':'')+'">'+esc(x.p.code)+'</span>':'')+'<span>'+esc(x.p.fault)+'</span></button>').join('');
+      nd.querySelector(':scope>.row').after(l);
+    }
+  });
 }
+list.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.ccount');
+  if(b){e.preventDefault();e.stopPropagation();const id=b.dataset.id;if(openCalls.has(id))openCalls.delete(id);else openCalls.add(id);markDuties();markCalls();return}
+  const r=e.target.closest&&e.target.closest('.callrow');
+  if(r){e.preventDefault();e.stopPropagation();goTo(store.activeId,r.dataset.go)}
+},true);
 /* duties used anywhere, most used first, for suggestions after > */
 function knownDuties(){
   const c=new Map();
