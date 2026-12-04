@@ -357,6 +357,10 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .dsw{min-width:0}
 .tagpop button.dopt{font-weight:600}
 .dname{font-weight:600}
+.cline{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ctime{font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.cfault{min-width:0}
+.cdone{text-decoration:line-through;color:var(--muted)}
 .dsep{color:var(--muted)}
 .dar{font-weight:500;opacity:.8;margin-left:6px;font-family:var(--f-mono);font-size:12px}
 .dsa{color:var(--muted);font-family:var(--f-mono);font-size:12px}
@@ -1729,6 +1733,7 @@ function refreshResults(){
   });
   markWalk();
   markDuties();
+  markCalls();
   markVars();
   alarmChips();
   /* when zoomed in, the bullet shown as the heading keeps its value and count */
@@ -1796,6 +1801,37 @@ function markDuties(only){
     const box=document.createElement('div');box.className='dutysum';
     let h='<div class="dsh">By duty</div>'+rows.map(e=>'<div class="dsr">'+dutyChip(e.d)+'<span class="dsn">'+e.who.length+'</span><span class="dsw">'+e.who.map(w=>esc(w.n)+(w.a.length?' <span class="dsa">('+w.a.map(esc).join(',')+')</span>':'')).join(', ')+'</span></div>').join('');
     box.innerHTML=h;k.after(box);
+  });
+}
+/* ---------- Calls: 20:25 BJ12 screen blank > @Presella. A call from the floor, handed to someone.
+   The time and the machine or table are optional; the person needs the @ ---------- */
+const CALL_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
+function callParse(t){
+  if(!t||isQuery(t)||isWalk(t))return null;
+  const m=plain(t).match(CALL_RE);if(!m)return null;
+  const body=m[2].trim(),c=body.match(/^([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
+  return{time:m[1]||'',code:c?c[1].toUpperCase():'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:m[3].split(/\s*,\s*/).map(x=>x.replace(/^@/,''))};
+}
+function markCalls(only){
+  const els=only?[only]:list.querySelectorAll('.txt');
+  els.forEach(t=>{
+    if(t.dataset.raw||t.classList.contains('tabrow'))return;
+    const n=node(t.dataset.id);if(!n||WALKIDS.has(n.id))return;const p=callParse(n.text);if(!p)return;
+    t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+(p.table?' tbl':'')+'">'+esc(p.code)+'</span>':'')+
+      '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span>'+p.people.map(x=>'<span class="tag" data-tag="@'+esc(x)+'">@'+esc(x)+'</span>').join(', ')+'</span></span>';
+  });
+  if(only)return;
+  /* under a list of calls: how many each person got, and which */
+  list.querySelectorAll('.callsum').forEach(x=>x.remove());
+  list.querySelectorAll('.kids').forEach(k=>{
+    const wrap=k.parentElement,pn=wrap&&node(wrap.dataset.id);if(!pn)return;
+    const by=new Map();let lines=0,open=0;
+    pn.children.forEach(c=>{const p=callParse(c.text);if(!p)return;lines++;if(!c.done)open++;p.people.forEach(w=>{if(!by.has(w))by.set(w,[]);by.get(w).push({code:p.code||p.fault,done:c.done,table:p.table})})});
+    if(lines<2)return;
+    const rows=[...by.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+    const box=document.createElement('div');box.className='dutysum callsum';
+    box.innerHTML='<div class="dsh">'+lines+' calls'+(open<lines?' · '+(lines-open)+' done':'')+' · by person</div>'+rows.map(([w,cs])=>'<div class="dsr"><span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span><span class="dsn">'+cs.length+'</span><span class="dsw">'+cs.map(x=>'<span class="'+(x.done?'cdone':'')+'">'+esc(x.code)+'</span>').join(', ')+'</span></div>').join('');
+    (wrap.querySelector(':scope>.dutysum')||k).after(box);
   });
 }
 /* duties used anywhere, most used first, for suggestions after > */
@@ -2158,7 +2194,7 @@ list.addEventListener('focusout',e=>{
   const t=e.target;
   if(t.classList.contains('txt')){
     const n=node(t.dataset.id);
-    if(n&&t.isConnected){t.innerHTML=fmtText(n.text);delete t.dataset.raw;hydrateImgs(t);markWalk(t);markDuties(t);markVars(t);if(isRow(n.text)||t.closest('.trow'))applyTables()}
+    if(n&&t.isConnected){t.innerHTML=fmtText(n.text);delete t.dataset.raw;hydrateImgs(t);markWalk(t);markDuties(t);markCalls(t);markVars(t);if(isRow(n.text)||t.closest('.trow'))applyTables()}
   }else if(t.classList.contains('note')){
     const n=node(t.dataset.id);
     if(n&&!n.note){n.note=null;t.remove();save()}
