@@ -511,6 +511,10 @@ details.dutysum[open]{gap:6px}
 @media (max-width:760px){.calc .cgrid{column-gap:10px}.top{flex-wrap:nowrap}.search{flex:1 1 80px}.top .spacer{display:none}body.cediting .ckbar{display:flex}.viewsw button span{display:none}.viewsw button{padding:7px 10px}}
 @media (pointer:coarse){body.cediting .ckbar{display:flex}}
 @media print{.viewsw,.ckbar{display:none!important}.calc textarea{display:none}.calc .chl{color:#000}}
+/* top bar: search box, view switch and buttons all one height */
+.viewsw{height:32px;box-sizing:border-box;align-items:stretch}
+.viewsw button{height:auto;padding-block:0}
+.search input{height:32px;padding-block:0;line-height:30px;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
