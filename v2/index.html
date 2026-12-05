@@ -530,6 +530,8 @@ details.dutysum[open]{gap:6px}
 :root[data-tl-theme="light"] #themeTop .sun{display:none}
 :root[data-tl-theme="light"] #themeTop .moon{display:block}
 @media (prefers-color-scheme:light){:root:not([data-tl-theme]) #themeTop .sun{display:none}:root:not([data-tl-theme]) #themeTop .moon{display:block}}
+/* PC: the page uses the full width of the screen, so the line numbers start near the left edge */
+@media (min-width:761px){.page{max-width:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}}
 </style>
 </head>
 <body>
