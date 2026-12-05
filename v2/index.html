@@ -541,6 +541,13 @@ details.dutysum[open]{gap:6px}
 .titlerow:has(#zoomRes:not([hidden])){align-items:flex-start}
 /* an item's total and count sit in the middle of its first line */
 .chips{margin-top:0;height:28px;align-items:center}
+/* the line under the mouse is lit (softer than the line being edited) */
+@media (hover:hover) and (pointer:fine){
+  .row:hover:not(:focus-within){background:color-mix(in srgb,var(--rowfocus) 60%,transparent)}
+}
+.calc .chov{position:absolute;left:-6px;right:-6px;height:24px;border-radius:5px;background:color-mix(in srgb,var(--rowfocus) 60%,transparent);pointer-events:none;display:none;z-index:0}
+.calc .chov.on{display:block}
+.calc .cpad,.calc .cres,.calc .cnums{z-index:1}
 </style>
 </head>
 <body>
@@ -624,6 +631,7 @@ details.dutysum[open]{gap:6px}
       <div class="calc" id="calcView" hidden>
         <div class="cgrid">
           <div class="rule" aria-hidden="true"></div>
+          <div class="chov" id="calcHov" aria-hidden="true"></div>
           <div class="cnums" id="calcNums" aria-hidden="true"></div>
           <div class="cpad"><div class="chl" id="calcHl" aria-hidden="true"></div><textarea id="calcTa" aria-label="Calc notepad" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="soft"></textarea></div>
           <div class="cres" id="calcRes" aria-live="off"></div>
@@ -4910,7 +4918,7 @@ function paintCalc(){
   chips.forEach((c,i)=>{if(c&&rows[i])h+='<div class="cr" style="top:'+rows[i].offsetTop+'px" data-i="'+i+'">'+c+'</div>'});
   calcRes.innerHTML=h;
   let g='';for(let i=0;i<rows.length;i++)g+='<div class="cn" style="top:'+rows[i].offsetTop+'px">'+(i+1)+'</div>';
-  $('calcNums').innerHTML=g;CV.on=-1;markLine();
+  $('calcNums').innerHTML=g;CV.on=-1;markLine();hovI=-1;calcHov.classList.remove('on');
   const zn=d.zoom!=='root'?node(d.zoom):null,ze=zn?EV.get(d.zoom):null;
   $('zoomRes').hidden=!fillChips({b:$('zRes'),c:$('zCnt')},ze,zn?calcMode(zn.text):null);
 }
@@ -5029,6 +5037,17 @@ calcTa.addEventListener('click',e=>{
   for(const m of l.matchAll(/\[\[([^\[\]]+?)\]\]/g))if(c>=m.index&&c<=m.index+m[0].length){e.preventDefault();followLink(m[1]);return}
   for(const m of l.matchAll(/https?:\/\/\S+/g))if(c>=m.index&&c<=m.index+m[0].length){window.open(m[0],'_blank','noopener');return}
 });
+/* the line under the mouse is lit, across the number, the text and the answer */
+const calcHov=$('calcHov');let hovI=-1;
+function hoverLine(y){
+  const rows=calcHl.children;let i=-1;
+  for(let k=0;k<rows.length;k++){const r=rows[k];if(y>=r.offsetTop&&y<r.offsetTop+Math.max(24,r.offsetHeight)){i=k;break}}
+  if(i===hovI)return;hovI=i;
+  if(i<0){calcHov.classList.remove('on');return}
+  const r=rows[i];calcHov.style.top=r.offsetTop+'px';calcHov.style.height=Math.max(24,r.offsetHeight)+'px';calcHov.classList.add('on');
+}
+calcView.querySelector('.cgrid').addEventListener('mousemove',e=>{if(!matchMedia('(hover:hover)').matches)return;hoverLine(e.clientY-calcHl.getBoundingClientRect().top)});
+calcView.querySelector('.cgrid').addEventListener('mouseleave',()=>{hovI=-1;calcHov.classList.remove('on')});
 let calcRT=0;
 window.addEventListener('resize',()=>{if(viewOf(cur())!=='calc'||calcView.hidden)return;cancelAnimationFrame(calcRT);calcRT=requestAnimationFrame(paintCalc)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(viewOf(cur())==='calc'&&!calcView.hidden)paintCalc()});
