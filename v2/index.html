@@ -532,6 +532,13 @@ details.dutysum[open]{gap:6px}
 @media (prefers-color-scheme:light){:root:not([data-tl-theme]) #themeTop .sun{display:none}:root:not([data-tl-theme]) #themeTop .moon{display:block}}
 /* PC: the page uses the full width of the screen, so the line numbers start near the left edge */
 @media (min-width:761px){.page{max-width:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}}
+/* Vim's mode label sits above the item tool bar when that bar is showing (narrow PC window) */
+@media (max-width:760px){body.editing .vimbar{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
+@media (pointer:coarse){body.editing .vimbar{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
+/* the zoomed-in item's total and count sit level with the middle of its title's first line */
+.zoomres{align-items:center;align-content:center;min-height:calc(clamp(26px,4vw,34px)*1.15)}
+.titlerow .doctitle{flex:1;min-width:0}
+.titlerow:has(#zoomRes:not([hidden])){align-items:flex-start}
 </style>
 </head>
 <body>
