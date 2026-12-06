@@ -782,7 +782,7 @@ details.dutysum[open]{gap:6px}
     </dl>
     <h3>Walkabout</h3>
     <dl class="keys">
-      <dt>Fault blocks</dt><dd><code>Offline iView [</code>, then machine numbers, then <code>]</code>: every machine in between gets that fault. <code>{ }</code> works too. Lines inside a $ list have a blue edge; a block you want added up belongs outside the list</dd>
+      <dt>Fault blocks</dt><dd><code>Offline iView [</code>, then machine numbers, then <code>]</code>: every machine in between gets that fault. A <code>{ }</code> block adds its lines up, inside a $ list too (an older <code>{ }</code> block with machines in it still works as a fault block). Lines inside a $ list have a blue edge</dd>
       <dt>$Slots</dt><dd>a heading starting with $ and a word. Under it, each line is machine numbers and the fault: <code>10101 No sound</code>, <code>20201,3,5 Button faulty</code> (20201, 20203 and 20205), <code>30101-4 Lamp out</code> (30101 to 30104), <code>203 Lamp out</code> (the whole bank), <code>203*10 Lamp out</code> (10 machines, 20301 to 20310). Tables work the same: <code>BAC5 Service</code>, <code>BJ3,5 Shuffler faulty</code> (BJ3 and BJ5), <code>AR1-3 Chipper mixing</code>. Or put the fault first and its machines in braces: <code>BV door open {10101,20503,40602,3,90701-4}</code>, or over several lines: <code>CR faulty {</code>, then one line per machine, then a line with just <code>}</code>. The heading counts the machines, and ticked-off lines count as fixed. ⋯ → Copy $Slots (or whatever the list is called) gives one row per machine for Excel</dd>
     </dl>
     <h3>Calls</h3>
@@ -1750,11 +1750,27 @@ let WALKIDS=new Set();
      }
    (the machines can also sit indented under the "CR faulty {" line) */
 const W_OPEN=/^\s*(.*?)\s*[\[{]\s*$/,W_CLOSE=/^\s*[}\]]\s*$/;
+/* the lines a block covers: those indented under it, or the lines after it up to a line with just } */
+function blockMembers(n){
+  if(n.children.length)return n.children;
+  const pa=par(n.id);if(!pa)return[];const sibs=pa.children,out=[];
+  for(let i=sibs.indexOf(n)+1;i<sibs.length;i++){if(W_CLOSE.test(sibs[i].text))break;out.push(sibs[i])}
+  return out;
+}
+/* "name {" adds up the lines in it. Inside a $ list it does too, unless machines sit in it (an older fault block) */
+function isSumBlock(n){
+  if(!n||!BLOCK_RE.test(n.text||''))return false;
+  let inList=false;for(let p=par(n.id);p&&p.id!=='root';p=par(p.id))if(isWalk(p.text)){inList=true;break}
+  if(!inList)return true;
+  return !blockMembers(n).some(x=>{const w=walkParse(x.text);return w&&w.machines&&w.machines.length});
+}
+/* a fault block: "Offline iView [" … "]", or an older "Offline iView {" … "}" */
+function faultOpen(n){const t=n.text||'';let m=t.match(/^\s*(.*?)\s*\[\s*$/);if(m)return m[1];m=t.match(/^\s*(.*?)\s*\{\s*$/);return m&&!isSumBlock(n)?m[1]:null}
 function walkInherit(n){
   const pa=par(n.id);if(!pa)return'';
   const sibs=pa.children;
-  for(let i=sibs.indexOf(n)-1;i>=0;i--){const t=sibs[i].text;if(W_CLOSE.test(t))break;const m=t.match(W_OPEN);if(m){if(sibs[i].children.length)break;return m[1]}}
-  const m=(pa.text||'').match(W_OPEN);return m?m[1]:'';
+  for(let i=sibs.indexOf(n)-1;i>=0;i--){const t=sibs[i].text;if(W_CLOSE.test(t))break;if(BLOCK_RE.test(t)&&isSumBlock(sibs[i]))break;const f=faultOpen(sibs[i]);if(f!=null){if(sibs[i].children.length)break;return f}}
+  const f=faultOpen(pa);return f!=null?f:'';
 }
 function walkParseN(n){const p=walkParse(n.text);if(p){p.fault=p.fault.replace(/\s*>\s*@[^>]*$/,'').replace(/\s*>\s*(?:all|everyone|everybody|all[ _-]?staff)\s*$/i,'');const f=walkInherit(n);if(f){if(!p.fault){p.fault=f;p.inh=true}else p.block=f}}return p}
 /* the fault as copied: block fault first, then the line's own (Progressive enabled (No), NSU) */
@@ -1790,7 +1806,7 @@ function evaluate(root){
       const mkctx=()=>{const b=sumOf(block),g=sumOf(seg);return{sum:b.val,count:b.k,seg:g.val,prev}};
       const fl=isQuery(t)?null:eqFlags(t);
       let qhits=null;
-      const bm=!WALKIDS.has(c.id)&&!isWalk(t)?t.match(BLOCK_RE):null;
+      const bm=!isWalk(t)&&isSumBlock(c)?t.match(BLOCK_RE):null;
       if(bm&&c.children.length){
         /* a block with its lines indented under it */
         const r=kids();
@@ -3524,7 +3540,8 @@ function walkRows(hs){
         p.machines.forEach((m,i)=>{rows.push({k:'row',c:[m,walkFault(p)],done:c.done,imgs:i?[]:imgs});count++});
         if(!p.table)allTbl=false;
         if(c.children.length)lines(c,d,true);
-      }else if(W_OPEN.test(c.text)||W_CLOSE.test(c.text)){if(c.children.length)lines(c,d)}
+      }else if(isSumBlock(c)||blockOf(c)||eqFlags(c.text)||ASSIGN.test(c.text)){}
+      else if(faultOpen(c)!=null||W_CLOSE.test(c.text)){if(c.children.length)lines(c,d)}
       else if(c.children.length&&walkLines(c).length){head(walkName(c),d+1);lines(c,d+1)}
       else if(!inMachine){
         /* a note in the list without a machine (Smoking area vents to be sprayed), with its photos */
@@ -4919,15 +4936,17 @@ function hlLine(l,warn){
 }
 /* what the right-hand column shows for a line: answers to lines ending in =, totals on headings, counts, and the value of
    any line that reads as maths. A line of words with a stray number in it (Called 3 techs) stays quiet */
+/* the flat block ("name {" … "}" at the same level) a line sits in, if it adds up */
+function blockOf(n){const pa=par(n.id);if(!pa)return null;const s=pa.children;for(let i=s.indexOf(n)-1;i>=0;i--){if(W_CLOSE.test(s[i].text))return null;if(BLOCK_RE.test(s[i].text)&&!s[i].children.length)return isSumBlock(s[i])?s[i]:null}return null}
 function calcChip(n,e){
   if(!n||!e)return'';
   const t=(n.text||'').trim();let h='',v=false,soft=false;
   /* a block typed inside a $ list is a fault block for machines, not a sum: say so */
-  if(WALKIDS.has(n.id)&&/^\s*\S.*[\[{]\s*$/.test(t)&&!/^\s*(\d{3,6}|[A-Za-z]{1,4}\d{1,3})\b/.test(t))
-    return '<span class="whint" title="Inside a $ list, a line ending in { or [ is a fault for the machines under it. To add numbers up, move the block out of the list with Shift+Tab">fault block</span>';
+  if(WALKIDS.has(n.id)&&faultOpen(n)!=null)
+    return '<span class="whint" title="A fault for the machines in this block">fault block</span>';
   if(e.v!=null){
     if(e.show)v=true;
-    else if(!WALKIDS.has(n.id)&&!isWalk(t)&&!dutyParse(t)&&!callParse(t)&&!t.startsWith('//')&&t[0]!==';'&&Calc.looks(t,VARS)){v=true;soft=true}
+    else if((!WALKIDS.has(n.id)||isSumBlock(par(n.id))||blockOf(n))&&!isWalk(t)&&!dutyParse(t)&&!callParse(t)&&!t.startsWith('//')&&t[0]!==';'&&Calc.looks(t,VARS)){v=true;soft=true}
   }
   if(v){
     const cls='res'+(soft?' soft':'')+(e.kind==='total'||e.kind==='sum'?' tot':e.kind==='avg'?' avgv':'');
