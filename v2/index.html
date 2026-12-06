@@ -571,6 +571,8 @@ details.dutysum[open]{gap:6px}
 .pcount{font:600 12px/1 var(--f-mono);color:var(--tot);background:var(--tot-soft);border:0;border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
 .pcount[aria-expanded="true"]{background:var(--tot);color:var(--surface)}
 .node.done>.row .pn{color:var(--muted);background:none;border:1px solid var(--line);text-decoration:line-through}
+.pused{color:var(--muted)}
+.pused b{font:600 12.5px var(--f-mono);color:var(--tot)}
 </style>
 </head>
 <body>
@@ -2237,7 +2239,7 @@ function markCallsCore(only){
     if(open){
       const l=document.createElement('div');l.className='callist';
       mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
-      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+(x.p.parts||[]).map(q=>'<span class="pn" title="Part used">'+esc(q.pn)+'</span><span class="pq">×'+q.qty+'</span>').join('')+'</button>').join('');
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
       nd.querySelector(':scope>.row').after(l);
     }
   });
@@ -5204,11 +5206,11 @@ $('v1Btn').addEventListener('click',()=>{setPop(false);importV1(false)});
    The part number, how many, what it was for (a machine or table) and who took it. The heading totals the parts,
    each person in the Staff list gets "2 parts" to tap open, and ⋯ → Parts issued copies the lot for Excel */
 const STORE_HEAD=/^(stores?|storeroom|parts|parts issued|parts out)$/;
-const PART_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(?:PN\s*[:#]?\s*)?([A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*)(?:\s*[x×*]\s*(\d{1,4}))?(?:\s+(.*?))?\s*$/u;
+const PART_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(?:PN\s*[:#]?\s*)?([A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*)(?:\s*[x×*]\s*(\d{1,4}))?(?:(\s*,.*?|\s+.*?))?\s*$/u;
 const PART_WHO=/\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
 const isPN=t=>/^\s*(?:\d{1,2}:\d{2}\s+)?PN\b/i.test(plain(t||''));
 /* anywhere else, a line that starts with a part number, a quantity and who took it is a part too: G10652 x2 > @Mbasa */
-const PART_LOOSE=/^\s*(?:\d{1,2}:\d{2}\s+)?[A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*\s*[x×*]\s*\d{1,4}(?![\d:])(?:\s+.*?)?\s*>\s*@/u;
+const PART_LOOSE=/^\s*(?:\d{1,2}:\d{2}\s+)?[A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*\s*[x×*]\s*\d{1,4}(?![\d:])(?:[\s,].*?)?\s*>\s*@/u;
 const looksPart=t=>isPN(t)||PART_LOOSE.test(plain(t||''));
 function inStore(n){for(let p=par(n.id);p&&p.id!=='root';p=par(p.id)){const k=headKey(p.text);if(STORE_HEAD.test(k))return true}return false}
 function partParse(n){
@@ -5217,17 +5219,20 @@ function partParse(n){
   let t=raw,people=[];const w=t.match(PART_WHO);if(w){people=w[1].split(/\s*,\s*/).map(x=>x.replace(/^@/,''));t=t.slice(0,w.index)}
   const m=t.match(PART_RE);if(!m)return null;
   let rest=(m[4]||'').trim(),loc='';
+  /* more parts on the same line: G10652 x1, G12345 x2, 12345 */
+  const items=[{pn:m[2].toUpperCase(),qty:+(m[3]||1)}];
+  for(let k;(k=rest.match(/^,\s*([A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*)(?:\s*[x×*]\s*(\d{1,4}))?(?=[\s,]|$)\s*/));){items.push({pn:k[1].toUpperCase(),qty:+(k[2]||1)});rest=rest.slice(k[0].length)}
   /* what it was for: "for 13307", or a machine / table code straight after (13307, BJ6, Curve22) */
   const f=rest.match(/^(?:for\s+)?(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i);
   if(f&&(/^for\s/i.test(rest)||/^\d{3,6}$/.test(f[1])||/^[A-Za-z]{1,12}\d{1,3}$/.test(f[1]))){loc=/^\d/.test(f[1])?f[1]:locUp(f[1]);rest=f[2]}
-  return{time:m[1]||'',pn:m[2].toUpperCase(),qty:+(m[3]||1),loc,desc:rest.trim(),people};
+  return{time:m[1]||'',items,pn:items[0].pn,qty:items.reduce((s,x)=>s+x.qty,0),loc,desc:rest.trim(),people};
 }
 let PARTS=new Map();
 function partIndex(){const out=new Map();(function w(n){n.children.forEach(c=>{const p=partParse(c);if(p)out.set(c.id,{n:c,p});else w(c)})})(cur().root);return out}
 const openParts=new Set();
 function partLine(p,n){
   return'<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+
-    '<span class="pn" title="Part number">'+esc(p.pn)+'</span><span class="pq" title="How many">×'+p.qty+'</span>'+
+    p.items.map((x,i)=>(i?'<span class="pfor">,</span>':'')+'<span class="pn" title="Part number">'+esc(x.pn)+'</span><span class="pq" title="How many">×'+x.qty+'</span>').join('')+
     (p.loc?'<span class="pfor">for</span><span class="mch'+mchCls(p.loc,/^[A-Za-z]/.test(p.loc),n)+'">'+esc(p.loc)+'</span>':'')+
     (p.desc?'<span class="cfault">'+esc(p.desc)+'</span>':'')+
     (p.people.length?'<span class="darr" aria-label="to">›</span><span>'+p.people.map(w=>'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(', ')+'</span>':'')+'</span>';
@@ -5267,7 +5272,7 @@ function markParts(only){
       const l=document.createElement('div');l.className='callist partlist';
       mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
       l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+
-        '<span class="pn">'+esc(x.p.pn)+'</span><span class="pq">×'+x.p.qty+'</span>'+(x.p.loc?'<span class="mch'+mchCls(x.p.loc,/^[A-Za-z]/.test(x.p.loc),x.n)+'">'+esc(x.p.loc)+'</span>':'')+(x.p.desc?'<span>'+esc(x.p.desc)+'</span>':'')+'</button>').join('');
+        x.p.items.map(y=>'<span class="pn">'+esc(y.pn)+'</span><span class="pq">×'+y.qty+'</span>').join('')+(x.p.loc?'<span class="mch'+mchCls(x.p.loc,/^[A-Za-z]/.test(x.p.loc),x.n)+'">'+esc(x.p.loc)+'</span>':'')+(x.p.desc?'<span>'+esc(x.p.desc)+'</span>':'')+'</button>').join('');
       const after=nd.querySelector(':scope>.callist:not(.partlist)')||nd.querySelector(':scope>.row');after.after(l);
     }
   });
@@ -5280,7 +5285,7 @@ list.addEventListener('click',e=>{
 function copyParts(){
   const rows=[...partIndex().values()];if(!rows.length){toast('No parts issued here');return}
   const head=['Time','Part number','Qty','For','Note','Issued to'];
-  const data=rows.map(x=>[x.p.time,x.p.pn,String(x.p.qty),x.p.loc,x.p.desc,x.p.people.join(', ')]);
+  const data=rows.flatMap(x=>x.p.items.map(y=>[x.p.time,y.pn,String(y.qty),x.p.loc,x.p.desc,x.p.people.join(', ')]));
   const text=[head,...data].map(r=>r.join('\t')).join('\n');
   const html='<table><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>'+data.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===2?' style="mso-number-format:0"':' style="mso-number-format:\\@"')+'>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
   const q=rows.reduce((s,x)=>s+x.p.qty,0);
