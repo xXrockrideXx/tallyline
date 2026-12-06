@@ -633,6 +633,11 @@ body.notesmode .list .node>.row{margin-left:-24px}
 .cnt.qchip{color:var(--accent);font-weight:600}
 .cnt.qchip:hover,.cnt.qchip.open{color:var(--accent);border-color:var(--line);text-decoration:underline;text-underline-offset:3px}
 .cnt.qchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* a small arrow beside a ?? query's count: down to open the matches, up when they're showing */
+.cnt.qchip::after{content:"";display:inline-block;width:0;height:0;margin-left:5px;vertical-align:2px;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4.5px solid currentColor;transition:transform .15s}
+.cnt.qchip.open::after{transform:rotate(180deg)}
+.cnt.qchip:hover::after,.cnt.qchip.open::after{text-decoration:none}
+@media (prefers-reduced-motion:reduce){.cnt.qchip::after{transition:none}}
 </style>
 </head>
 <body>
