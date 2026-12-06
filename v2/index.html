@@ -3486,7 +3486,7 @@ function walkRows(hs){
   const imgsOf=t=>[...(t||'').matchAll(IMG)].map(m=>({c:m[1],k:m[2]}));
   /* photos on the line itself and on the lines indented under it (down to the next machine line) */
   const photos=c=>{const o=imgsOf(c.text);(function w(n){n.children.forEach(k=>{if(walkParseN(k))return;o.push(...imgsOf(k.text));w(k)})})(c);return o};
-  const needHead=t=>{if(need){hd={k:'head',c:['Table','Fault']};rows.push(hd);need=false}if(hd&&!t)hd.c[0]='Machine'};
+  const needHead=t=>{if(need){hd={k:'head',c:['Location','Fault']};rows.push(hd);need=false}};
   function lines(n,d,inMachine){
     n.children.forEach(c=>{
       const p=walkParseN(c);
