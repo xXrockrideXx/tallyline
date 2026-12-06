@@ -1541,7 +1541,9 @@ function fmtText(t){
   }
   return s;
 }
-const plain=t=>(t||'').replace(/!\[[^\]]*\]\(img:[\w.-]+\)/g,'').replace(/\[\[([^\[\]]+?)\]\]/g,'$1').replace(/\*\*|~~|`/g,'').replace(/(^|\s)\*([^*]+)\*/g,'$1$2').replace(/\s+/g,' ').trim();
+const PLAIN=new Map();
+const plain=t=>{t=t||'';let r=PLAIN.get(t);if(r===undefined){if(PLAIN.size>20000)PLAIN.clear();r=plainRaw(t);PLAIN.set(t,r)}return r};
+const plainRaw=t=>(t||'').replace(/!\[[^\]]*\]\(img:[\w.-]+\)/g,'').replace(/\[\[([^\[\]]+?)\]\]/g,'$1').replace(/\*\*|~~|`/g,'').replace(/(^|\s)\*([^*]+)\*/g,'$1$2').replace(/\s+/g,' ').trim();
 function getSel(el){
   const s=getSelection();if(!s.rangeCount)return[0,0];
   const r=s.getRangeAt(0);if(!el.contains(r.startContainer))return[el.textContent.length,el.textContent.length];
@@ -1872,7 +1874,7 @@ function countKids(c,explicit){
   }
   return n;
 }
-function evaluate(root){
+function evaluate(root){DMAP=new Map();
   WALKIDS=new Set();(function w(n,on){n.children.forEach(c=>{if(on)WALKIDS.add(c.id);w(c,on||isWalk(c.text))})})(root,false);
   EV=new Map();const scope={};VARS=scope;
   (function group(n,depth){
@@ -2153,7 +2155,9 @@ function markWalk(only){
 const DUTY_RE=/^\s*(@?[\p{L}][\p{L}\p{N}'._-]*(?:\s+[\p{L}][\p{L}\p{N}'._-]*)?(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*(?:\s+[\p{L}][\p{L}\p{N}'._-]*)?)*)\s*>\s*(.*)$/u;
 function splitTop(t){const o=[];let d=0,cur='';for(const c of t){if(c==='(')d++;if(c===')')d=Math.max(0,d-1);if((c===','||c===';')&&!d){o.push(cur);cur=''}else cur+=c}o.push(cur);return o.map(x=>x.trim()).filter(Boolean)}
 function areaList(t){const o=[];t.split(/[\s,;]+/).filter(Boolean).forEach(x=>{const m=x.match(/^(\d+)-(\d+)$/);if(m&&+m[2]>=+m[1]&&+m[2]-+m[1]<50){for(let i=+m[1];i<=+m[2];i++)o.push(String(i))}else o.push(x)});return[...new Set(o)]}
-function dutyParse(t){
+const DUTYP=new Map();
+function dutyParse(t){t=t||'';if(DUTYP.has(t))return DUTYP.get(t);if(DUTYP.size>20000)DUTYP.clear();const r=dutyParseRaw(t);DUTYP.set(t,r);return r}
+function dutyParseRaw(t){
   if(isQuery(t||'')||isWalk(t||'')||looksPart(t||''))return null;
   const m=plain(t||'').match(DUTY_RE);if(!m)return null;
   const people=m[1].split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
@@ -2220,12 +2224,17 @@ function sameDuty(duty,head){
   if(d===h||dw.includes(h)||hw.includes(d))return true;
   const alias=DEPT_DUTY[head]||DEPT_DUTY[h];return!!(alias&&d.includes(alias));
 }
+let DMAP=new Map();
 function dutyMap(root,skip){
+  const key=root.id+'|'+(skip?skip.id:'');if(DMAP.has(key))return DMAP.get(key);
+  const m=dutyMapRaw(root,skip);DMAP.set(key,m);return m;
+}
+function dutyMapRaw(root,skip){
   const m=[];(function w(n){n.children.forEach(c=>{if(c===skip)return;const p=dutyParse(c.text);if(p&&!WALKIDS.has(c.id))p.items.forEach(it=>m.push({d:dutyKey(it.d),areas:it.areas,who:p.people.map(personName)}));w(c)})})(root);return m;
 }
 let CALLS=null;
 /* every call in this document: who it went to, and whether that was worked out from the duty list */
-function callIndex(){const out=callIndexCore();addPartCalls(out);return out}
+function callIndex(){DMAP=new Map();const out=callIndexCore();addPartCalls(out);return out}
 function addPartCalls(out){
   partIndex().forEach(({n,p})=>{
     if(!p.loc||!p.people.length)return;
@@ -2679,10 +2688,11 @@ list.addEventListener('focusout',e=>{
   }
   setTimeout(()=>{if(!list.contains(document.activeElement))document.body.classList.remove('editing')},0);
 });
+let typeRT=0;
 list.addEventListener('input',e=>{
   const t=e.target,n=node(t.dataset.id);if(!n)return;
   beginBurst();
-  if(t.classList.contains('txt')){n.text=t.textContent.replace(/\n/g,' ');refreshResults()}
+  if(t.classList.contains('txt')){n.text=t.textContent.replace(/\n/g,' ');clearTimeout(typeRT);typeRT=setTimeout(()=>{if(document.activeElement===t&&t.isConnected){const s=getSel(t);refreshResults();if(document.activeElement===t&&!t.contains(getSelection().anchorNode))setCaret(t,s[0],s[1])}else refreshResults()},140)}
   else if(t.classList.contains('note'))n.note=t.innerText.replace(/\n$/,'');
   save();
 });
@@ -2851,6 +2861,7 @@ function linkItems(q,skipId){
 }
 function tagCheck(t){
   if(document.activeElement!==t||!t.isConnected){hideTags();return}
+  if(tagPop.hidden&&!/[#@]|\[\[/.test(t.textContent))return;
   const[a,b]=getSel(t);if(a!==b){hideTags();return}
   const txt=t.textContent,before=txt.slice(0,a);
   let start,end,items;
