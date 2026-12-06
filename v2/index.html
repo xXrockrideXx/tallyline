@@ -1746,7 +1746,7 @@ function queryRun(c,root){
   const seen=new Set(),hits=[];
   scopes.forEach(sc=>(function w(x,path){x.children.forEach(k=>{
     if(seen.has(k.id)||isQuery(k.text)||isQueryHolder(k))return;seen.add(k.id);
-    if(!k.children.length&&k.text.trim()&&m.test(k.text+' '+(k.note||''),k.done))hits.push({id:k.id,text:k.text,done:!!k.done,path,doc:sc.doc});
+    if(!k.children.length&&k.text.trim()&&m.test(k.text+' '+(k.note||'')+whoOf(k),k.done))hits.push({id:k.id,text:k.text,done:!!k.done,path,doc:sc.doc});
     w(k,path.concat(headName(k.text)?plain(k.text).replace(/\s*(?:=[:%]*|:)\s*$/,''):''));
   })})(sc.root,[]));
   return hits;
@@ -1831,6 +1831,11 @@ function walkArea(m){
   return'';
 }
 let WALKIDS=new Set();
+let WHO=null;
+function whoOf(n){
+  if(!WHO){WHO=new Map();try{callIndex().forEach((x,id)=>WHO.set(id,x.people.slice()));partIndex().forEach((x,id)=>WHO.set(id,(WHO.get(id)||[]).concat(x.p.people)))}catch(e){}}
+  const w=WHO.get(n.id);return w&&w.length?' '+w.map(x=>'@'+String(x).trim().replace(/\s+/g,'_')).join(' '):'';
+}
 /* a fault opened with { on its own line covers the lines after it until a line with just }:
      CR faulty {
      32302
@@ -1879,6 +1884,7 @@ function countKids(c,explicit){
   return n;
 }
 function evaluate(root){DMAP=new Map();
+  WHO=null;
   WALKIDS=new Set();(function w(n,on){n.children.forEach(c=>{if(on)WALKIDS.add(c.id);w(c,on||isWalk(c.text))})})(root,false);
   EV=new Map();const scope={};VARS=scope;
   (function group(n,depth){
@@ -2039,7 +2045,7 @@ function compileSearch(q){
 }
 let searchCache={q:null,m:null};
 function searchFor(q){if(searchCache.q!==q)searchCache={q,m:compileSearch(q)};return searchCache.m}
-const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||''),n.done);
+const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||'')+whoOf(n),n.done);
 function shown(n,q){
   if(store.settings.hideDone&&n.done&&!(q&&searchFor(q).wantsDone))return false;
   if(!q)return true;
@@ -3001,7 +3007,7 @@ function renderGlobal(q){
   store.docs.forEach(d=>{
     const hits=[];
     (function w(n,path){n.children.forEach(c=>{
-      if(hits.length<60&&sm.test(c.text+' '+(c.note||''),c.done))hits.push({c,path});
+      if(hits.length<60&&sm.test(c.text+' '+(c.note||'')+whoOf(c),c.done))hits.push({c,path});
       w(c,path.concat(plain(c.text)||'Untitled'));
     })})(d.root,[]);
     const titleHit=sm.test(d.title||'',false)&&!sm.wantsDone;
