@@ -1844,6 +1844,7 @@ function evaluate(root){
         const r=Calc.line(expr,isDef?scope:Object.assign({},scope),ctx);if(r.k==='val'){take(r);show=isDef;kind=sk}
         group(c,depth+1);
         if(c.children.length&&countsOn()&&!WALKIDS.has(c.id))count=countKids(c,false);
+        if(WALKIDS.has(c.id)&&faultOpen(c)!=null){v=null;count=blockMembers(c).reduce((s,x)=>{const w=walkParse(x.text);return s+(w?w.machines.length:0)},0)}
       }
       EV.set(c.id,{v,u,tm,st,show,count,kind,isq:isQuery(t),qhits});
       /* a total or average is not counted again by later totals or by the heading above; dates are never added */
@@ -4943,7 +4944,7 @@ function calcChip(n,e){
   const t=(n.text||'').trim();let h='',v=false,soft=false;
   /* a block typed inside a $ list is a fault block for machines, not a sum: say so */
   if(WALKIDS.has(n.id)&&faultOpen(n)!=null)
-    return '<span class="whint" title="A fault for the machines in this block">fault block</span>';
+    return '<span class="whint" title="A fault for the machines in this block">fault block</span>'+(e.count?'<span class="cnt" title="Machines in this block">('+e.count+')</span>':'');
   if(e.v!=null){
     if(e.show)v=true;
     else if((!WALKIDS.has(n.id)||isSumBlock(par(n.id))||blockOf(n))&&!isWalk(t)&&!dutyParse(t)&&!callParse(t)&&!t.startsWith('//')&&t[0]!==';'&&Calc.looks(t,VARS)){v=true;soft=true}
