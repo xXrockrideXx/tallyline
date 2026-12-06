@@ -2094,7 +2094,7 @@ const DUTY_RE=/^\s*(@?[\p{L}][\p{L}\p{N}'._-]*(?:\s+[\p{L}][\p{L}\p{N}'._-]*)?(?
 function splitTop(t){const o=[];let d=0,cur='';for(const c of t){if(c==='(')d++;if(c===')')d=Math.max(0,d-1);if((c===','||c===';')&&!d){o.push(cur);cur=''}else cur+=c}o.push(cur);return o.map(x=>x.trim()).filter(Boolean)}
 function areaList(t){const o=[];t.split(/[\s,;]+/).filter(Boolean).forEach(x=>{const m=x.match(/^(\d+)-(\d+)$/);if(m&&+m[2]>=+m[1]&&+m[2]-+m[1]<50){for(let i=+m[1];i<=+m[2];i++)o.push(String(i))}else o.push(x)});return[...new Set(o)]}
 function dutyParse(t){
-  if(isQuery(t||'')||isWalk(t||''))return null;
+  if(isQuery(t||'')||isWalk(t||'')||looksPart(t||''))return null;
   const m=plain(t||'').match(DUTY_RE);if(!m)return null;
   const people=m[1].split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
   const items=splitTop(m[2]).map(x=>{const q=x.match(/^(.*?)\s*\(([^()]*)\)\s*$/);return q?{d:q[1].trim()||'areas',areas:areaList(q[2])}:{d:x,areas:[]}});
@@ -2165,7 +2165,16 @@ function dutyMap(root,skip){
 }
 let CALLS=null;
 /* every call in this document: who it went to, and whether that was worked out from the duty list */
-function callIndex(){
+function callIndex(){const out=callIndexCore();addPartCalls(out);return out}
+function addPartCalls(out){
+  partIndex().forEach(({n,p})=>{
+    if(!p.loc||!p.people.length)return;
+    const same=[...out.values()].find(x=>x.p.code&&x.p.code.toLowerCase()===p.loc.toLowerCase()&&x.people.some(w=>p.people.some(q=>q.toLowerCase()===w.toLowerCase())));
+    if(same){(same.p.parts=same.p.parts||[]).push(p);return}
+    out.set(n.id,{n,p:{time:p.time,code:p.loc,table:/^[A-Za-z]/.test(p.loc),fault:p.desc,parts:[p]},people:p.people,implied:false,h:par(n.id)});
+  });
+}
+function callIndexCore(){
   const d=cur(),out=new Map();
   (function w(h){
     let impl=null,looked=false,staff=null;
@@ -2228,7 +2237,7 @@ function markCallsCore(only){
     if(open){
       const l=document.createElement('div');l.className='callist';
       mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
-      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+'<span>'+esc(x.p.fault)+'</span></button>').join('');
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+(x.p.parts||[]).map(q=>'<span class="pn" title="Part used">'+esc(q.pn)+'</span><span class="pq">×'+q.qty+'</span>').join('')+'</button>').join('');
       nd.querySelector(':scope>.row').after(l);
     }
   });
