@@ -2129,8 +2129,8 @@ function callIndex(){
       if(!isWalk(c.text)){
         const p=callParse(c.text);
         if(p&&p.all){let who=[];for(let a=par(c.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,null);if(dm.length){who=[...new Set(dm.flatMap(x=>x.who))];break}}
-          out.set(c.id,{n:c,p,people:who.length?who:['All staff'],implied:false,h})}
-        else if(p)out.set(c.id,{n:c,p,people:p.people,implied:false,h});
+          if(!p.fault&&p.code)p.fault=walkInherit(c);out.set(c.id,{n:c,p,people:who.length?who:['All staff'],implied:false,h})}
+        else if(p){if(!p.fault&&p.code)p.fault=walkInherit(c);out.set(c.id,{n:c,p,people:p.people,implied:false,h})}
         else if(!dutyParse(c.text)&&h!==d.root){
           /* the nearest Staff list above: the heading's own duty (Tables), and the areas people cover (floor 1,4,6) */
           if(!looked){looked=true;const key=headKey(h.text);
@@ -2139,7 +2139,7 @@ function callIndex(){
             let who=impl;
             /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
             if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
-            if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:q[2].toUpperCase(),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()},people:who,implied:true,h});
+            if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:q[2].toUpperCase(),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
             else if(who&&r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:who,implied:true,h})}
         }
       }
