@@ -607,6 +607,28 @@ body.notesmode .ckbar [data-c="ins"]{display:none}
 :root[data-tl-theme="light"] body.notesmode{--bg:#fbfaf7}
 :root[data-tl-theme="light"] body.notesmode .calc.notes .chl{color:#2b2a27}
 @media (prefers-reduced-motion:reduce){body.notesmode .top{transition:none}}
+/* Notes view: the outline as a page of writing. No bullets, no answers or counts; items with items under them read
+   as headings; text wraps under itself; photos show as they do in Outline */
+body.notesmode .list{max-width:700px;margin:0 auto}
+body.notesmode .list .row{grid-template-columns:18px 6px minmax(0,1fr);background:none!important}
+body.notesmode .list .dot::before{opacity:0}
+body.notesmode .list .row:hover .dot::before{opacity:.35}
+body.notesmode .list .chips,body.notesmode .list .ccount,body.notesmode .list .pcount,body.notesmode .list .callist,body.notesmode .list .dutysum{display:none!important}
+body.notesmode .list .kids{border-left:0!important;margin-left:22px}
+body.notesmode .list .txt{font:17px/1.75 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"Inter",sans-serif;letter-spacing:-.003em;padding-block:1px;color:color-mix(in srgb,var(--ink) 90%,var(--bg))}
+body.notesmode .list .line{min-height:31px}
+body.notesmode .list .tog,body.notesmode .list .dot{height:31px}
+body.notesmode .list>.node.par{margin-top:14px}
+body.notesmode .list>.node.par:first-child{margin-top:0}
+body.notesmode .list>.node.par>.row .txt{font-size:21px;font-weight:680;letter-spacing:-.012em;color:var(--ink)}
+body.notesmode .list .kids>.node.par>.row .txt{font-weight:620;color:var(--ink)}
+body.notesmode .list .node.done>.row .txt{color:var(--faint)}
+body.notesmode .list .note{font-size:15px;line-height:1.6;font-style:italic;padding-bottom:6px}
+body.notesmode .list .vdef,body.notesmode .list .vref{background:none!important;color:inherit!important;font-weight:inherit!important}
+:root[data-tl-theme="light"] body.notesmode .list .txt{color:#2b2a27}
+:root[data-tl-theme="light"] body.notesmode .list>.node.par>.row .txt{color:#1d1c1a}
+/* Notes: line the writing up with the title; the fold arrow and dot sit out in the margin */
+body.notesmode .list .node>.row{margin-left:-24px}
 </style>
 </head>
 <body>
@@ -2020,7 +2042,7 @@ function shown(n,q){
 function nodeEl(n,q,focus){
   if(!shown(n,q))return null;
   const wrap=document.createElement('div');
-  wrap.className='node'+(n.done?' done':'')+(q&&matches(n,q)?' hit':'');
+  wrap.className='node'+(n.done?' done':'')+(q&&matches(n,q)?' hit':'')+(n.children&&n.children.length?' par':'');
   wrap.dataset.id=n.id;
   const kids=n.children.length>0,open=q?true:!n.collapsed;
   const row=document.createElement('div');row.className='row';
@@ -2362,7 +2384,7 @@ function renderOutline(opts){
   const q=state.q.trim().toLowerCase();
   $('scopeBar').hidden=!q;
   $('scopeHere').setAttribute('aria-pressed',String(state.scope!=='all'));$('scopeAll').setAttribute('aria-pressed',String(state.scope==='all'));
-  const calcOn=viewOf(d)!=='outline'&&!q;
+  const calcOn=viewOf(d)==='calc'&&!q;
   $('outlineView').classList.toggle('calcmode',calcOn);calcView.hidden=!calcOn;syncSwitch();
   if(calcOn){list.textContent='';$('emptyHint').hidden=true;$('noHits').hidden=true;renderCalc(opts);return}
   if(document.activeElement===calcTa)calcTa.blur();
@@ -5118,19 +5140,19 @@ function markLine(){
 document.addEventListener('selectionchange',()=>{if(!calcView.hidden)markLine()});
 function syncSwitch(){const v=viewOf(cur());$('vOutline').setAttribute('aria-pressed',String(v==='outline'));$('vCalc').setAttribute('aria-pressed',String(v==='calc'));$('vNotes').setAttribute('aria-pressed',String(v==='notes'));
   document.body.classList.toggle('notesmode',v==='notes'&&!state.q);calcView.classList.toggle('notes',v==='notes');
-  calcTa.placeholder=v==='notes'?'Start writing':'';
+
   const sw=$('ckbar').querySelector('.sw');if(sw)sw.textContent='Outline'}
 function setView(v){
   const d=cur();if(viewOf(d)===v){if(v!=='outline'&&state.q)setSearch('');return}
   let f=null;const a=document.activeElement;
-  if(v!=='outline'&&a&&a.dataset&&a.dataset.id&&list.contains(a))f={id:a.dataset.id,pos:a.classList.contains('txt')?getSel(a)[0]:null};
+  if(a&&a.dataset&&a.dataset.id&&list.contains(a))f={id:a.dataset.id,pos:a.classList.contains('txt')?getSel(a)[0]:null};
   if(a===calcTa){const m=CV.meta[caretLine()];if(m&&(m.id||m.note))f={id:m.id||m.note}}
   endBurst();
   if(v==='outline')delete d.view;else d.view=v;
   if(state.q){state.q='';searchEl.value=''}
   save();
-  if(v!=='outline'){renderOutline({focus:null});if(f||matchMedia('(pointer:fine)').matches)calcFocusItem(f||{})}
-  else{if(a===calcTa)calcTa.blur();renderOutline({focus:f?{id:f.id,pos:null}:null})}
+  if(v==='calc'){renderOutline({focus:null});if(f||matchMedia('(pointer:fine)').matches)calcFocusItem(f||{})}
+  else{if(a===calcTa)calcTa.blur();renderOutline({focus:f?{id:f.id,pos:f.pos==null?null:f.pos}:null})}
   toast(v==='calc'?'Calc view':v==='notes'?'Notes view':'Outline view');
 }
 $('vOutline').addEventListener('click',()=>setView('outline'));
