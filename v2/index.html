@@ -629,6 +629,13 @@ body.notesmode .list .vdef,body.notesmode .list .vref{background:none!important;
 :root[data-tl-theme="light"] body.notesmode .list>.node.par>.row .txt{color:#1d1c1a}
 /* Notes: line the writing up with the title; the fold arrow and dot sit out in the margin */
 body.notesmode .list .node>.row{margin-left:-24px}
+/* a ?? query's count is a button: coloured so it reads as one, filled while its matches are showing */
+.cnt.qchip{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,transparent);font-weight:600;padding:0 8px}
+.cnt.qchip::after{content:"";display:inline-block;width:0;height:0;margin-left:6px;vertical-align:2px;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4.5px solid currentColor;transition:transform .15s}
+.cnt.qchip.open::after{transform:rotate(180deg)}
+.cnt.qchip:hover{background:color-mix(in srgb,var(--accent) 24%,transparent);border-color:var(--accent);color:var(--accent)}
+.cnt.qchip.open{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.cnt.qchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
