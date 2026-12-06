@@ -573,6 +573,40 @@ details.dutysum[open]{gap:6px}
 .node.done>.row .pn{color:var(--muted);background:none;border:1px solid var(--line);text-decoration:line-through}
 .pused{color:var(--muted)}
 .pused b{font:600 12.5px var(--f-mono);color:var(--tot)}
+/* ---------- Notes view: distraction free, set like a page of writing ---------- */
+.calc.notes{max-width:700px;margin:0 auto}
+.calc.notes .cgrid{grid-template-columns:minmax(0,1fr)}
+.calc.notes .cnums,.calc.notes .cres,.calc.notes .rule,.calc.notes .chov,.calc.notes .ccur,.calc.notes .cfoot{display:none!important}
+.calc.notes .chl,.calc.notes textarea{font:17px/1.75 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"Inter",sans-serif;letter-spacing:-.003em;tab-size:6;-moz-tab-size:6;font-variant-ligatures:common-ligatures}
+.calc.notes .chl{color:color-mix(in srgb,var(--ink) 88%,var(--bg));min-height:50vh}
+.calc.notes .chl .cl{min-height:1.75em}
+.calc.notes textarea::placeholder{color:var(--faint);-webkit-text-fill-color:var(--faint)}
+.calc.notes .nhead{color:var(--ink)}
+.calc.notes .ndone .nb{color:var(--faint);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--faint) 80%,transparent)}
+.calc.notes .ndone .nmk,.calc.notes .nnote .nmk{text-decoration:none;color:color-mix(in srgb,var(--faint) 60%,transparent)}
+.calc.notes .nnote{color:var(--muted)}
+.calc.notes .ncom{color:var(--faint)}
+.calc.notes .ntag{color:var(--accent)}
+.calc.notes .nlink{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 35%,transparent);text-underline-offset:3px}
+.calc.notes textarea::selection{background:color-mix(in srgb,var(--result) 30%,transparent)}
+/* the rest of the page steps back: the sidebar tucks away, the top bar fades until you reach for it */
+@media (min-width:761px){
+  body.notesmode .app:not(.sidehide){grid-template-columns:minmax(0,1fr)}
+  body.notesmode .app:not(.sidehide) .side{position:fixed;left:0;top:0;bottom:0;z-index:30;width:min(290px,84vw);box-sizing:border-box;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}
+  body.notesmode .app:not(.sidehide).drawer .side{transform:none;visibility:visible;box-shadow:0 0 0 1px var(--line),12px 0 40px rgba(0,0,0,.35)}
+  body.notesmode .app:not(.sidehide).drawer .drawerscrim{display:block;position:fixed;inset:0;z-index:25;background:color-mix(in srgb,#000 40%,transparent)}
+  body.notesmode .app:not(.sidehide) .menu{display:inline-flex}
+}
+body.notesmode .top{opacity:.28;transition:opacity .25s;border-bottom-color:transparent}
+body.notesmode .top:hover,body.notesmode .top:focus-within{opacity:1}
+body.notesmode .page{padding-top:clamp(24px,6vh,72px)}
+body.notesmode .titlerow,body.notesmode .crumbs{max-width:700px;margin-left:auto;margin-right:auto}
+body.notesmode .doctitle{font-size:clamp(28px,4vw,36px);letter-spacing:-.02em}
+body.notesmode .crumbs{opacity:.6}
+body.notesmode .ckbar [data-c="ins"]{display:none}
+:root[data-tl-theme="light"] body.notesmode{--bg:#fbfaf7}
+:root[data-tl-theme="light"] body.notesmode .calc.notes .chl{color:#2b2a27}
+@media (prefers-reduced-motion:reduce){body.notesmode .top{transition:none}}
 </style>
 </head>
 <body>
@@ -599,8 +633,9 @@ details.dutysum[open]{gap:6px}
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
       <div class="viewsw" id="viewSw" role="group" aria-label="View (Ctrl+M)">
-        <button type="button" id="vOutline" aria-pressed="true" title="Outline view (Ctrl+M switches)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="4" r="1.5" fill="currentColor"/><circle cx="6.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.5" fill="currentColor"/><path d="M6.5 4h7.5M10 8.5h4M10 12.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Outline</span></button>
+        <button type="button" id="vOutline" aria-pressed="true" title="Outline view (Ctrl+M switches views)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="4" r="1.5" fill="currentColor"/><circle cx="6.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.5" fill="currentColor"/><path d="M6.5 4h7.5M10 8.5h4M10 12.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Outline</span></button>
         <button type="button" id="vCalc" aria-pressed="false" title="Calc view (Ctrl+M switches)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h6M2 8h5M2 12h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11 6.5h3.5M11 9.5h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Calc</span></button>
+        <button type="button" id="vNotes" aria-pressed="false" title="Notes view: distraction free (Ctrl+Alt+N)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h6l2.5 2.5v8.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 7.5h4.5M6 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Notes</span></button>
       </div>
       <label class="search" id="searchWrap">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.3 9.3 12.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -768,6 +803,7 @@ details.dutysum[open]{gap:6px}
       <dt><kbd>Esc</kbd></dt><dd>Stop editing, clear search</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>\</kbd></dt><dd>Hide or show the sidebar. When it's hidden, ☰ slides it in over the page</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>M</kbd></dt><dd>Switch between Outline and Calc view</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes view: the same document as a page of writing, with everything else out of the way. Tab and Shift+Tab indent</dd>
     </dl>
     <h3>Calc view (the switch at the top, or Ctrl+M)</h3>
     <dl class="keys">
@@ -2326,7 +2362,7 @@ function renderOutline(opts){
   const q=state.q.trim().toLowerCase();
   $('scopeBar').hidden=!q;
   $('scopeHere').setAttribute('aria-pressed',String(state.scope!=='all'));$('scopeAll').setAttribute('aria-pressed',String(state.scope==='all'));
-  const calcOn=viewOf(d)==='calc'&&!q;
+  const calcOn=viewOf(d)!=='outline'&&!q;
   $('outlineView').classList.toggle('calcmode',calcOn);calcView.hidden=!calcOn;syncSwitch();
   if(calcOn){list.textContent='';$('emptyHint').hidden=true;$('noHits').hidden=true;renderCalc(opts);return}
   if(document.activeElement===calcTa)calcTa.blur();
@@ -4861,8 +4897,9 @@ $('ghOff').addEventListener('click',()=>{
    photos, alarms and sync survive the trip between the two views. ---------- */
 const calcView=$('calcView'),calcTa=$('calcTa'),calcHl=$('calcHl'),calcRes=$('calcRes');
 const CV={lines:[],meta:[]};
-const IND='  ';
-const viewOf=d=>d&&d.view==='calc'?'calc':'outline';
+let IND='  ';
+const viewOf=d=>d&&d.view==='calc'?'calc':d&&d.view==='notes'?'notes':'outline';
+const isNotes=()=>viewOf(cur())==='notes';
 const isNoteLine=b=>/^>( |$)/.test(b);
 function escLine(t){return /^(\\|>( |$)|\[[xX ]\]( |$))/.test(t)?'\\'+t:t}
 function treeToCalc(z){
@@ -5013,6 +5050,7 @@ function paintCalc(){
     const a=b.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*\S/)||b.match(/^([A-Za-z_]\w*)\s+:\s*\S/)||b.match(/^([A-Za-z_]\w*)\s*=:?\s*$/)||b.match(/^([A-Za-z_]\w*)\s*\{\s*$/);
     if(a){if(named.has(a[1]))warn[i]=a[1];named.add(a[1])}
   });
+  if(isNotes()){paintNotes();return}
   calcHl.innerHTML=lines.map((l,i)=>'<div class="cl">'+(l?hlLine(l,warn[i]):'')+'</div>').join('');
   const chips=lines.map((l,i)=>{const m=meta[i];return m&&m.id?calcChip(node(m.id),EV.get(m.id)):''});
   /* the results column is as wide as its widest answer (within reason) */
@@ -5032,9 +5070,27 @@ function paintCalc(){
   const zn=d.zoom!=='root'?node(d.zoom):null,ze=zn?EV.get(d.zoom):null;
   $('zoomRes').hidden=!fillChips({b:$('zRes'),c:$('zCnt')},ze,zn?calcMode(zn.text):null);
 }
+/* Notes view: the same lines, set like a page of writing. Headings (items with items under them) are a touch darker,
+   ticked items are struck through, notes and comments are quieter. Nothing is worked out and nothing is numbered */
+function paintNotes(){
+  const lines=CV.lines,meta=CV.meta;
+  calcHl.innerHTML=lines.map((l,i)=>{
+    if(!l)return'<div class="cl"></div>';
+    const ind=l.match(/^[ \t]*/)[0];let b=l.slice(ind.length);const m=meta[i]||{},n=m.id?node(m.id):null;
+    let cls='';
+    if(isNoteLine(b))cls='nnote';else if(/^\[[xX]\]/.test(b))cls='ndone';else if(/^(\/\/|;)/.test(b))cls='ncom';else if(n&&n.children&&n.children.length)cls='nhead';
+    let inner=esc(b).replace(/(^|\s)([#@][\p{L}\p{N}_-]+)/gu,'$1<span class="ntag">$2</span>').replace(/\[\[[^\[\]]+?\]\]/g,x=>'<span class="nlink">'+x+'</span>');
+    if(cls==='ndone')inner=inner.replace(/^\[[xX]\] ?/,x=>'<span class="nmk">'+x+'</span>');
+    if(cls==='nnote')inner=inner.replace(/^&gt; ?/,x=>'<span class="nmk">'+x+'</span>');
+    return'<div class="cl'+(cls?' '+cls:'')+'">'+esc(ind)+'<span class="nb">'+inner+'</span></div>';
+  }).join('');
+  calcRes.innerHTML='';$('calcNums').innerHTML='';CV.on=-1;hovI=-1;calcHov.classList.remove('on');$('calcCur').classList.remove('on');
+  const zn=cur().zoom!=='root'?node(cur().zoom):null;$('zoomRes').hidden=true;
+}
 function renderCalc(opts){
   const d=cur();const z=node(d.zoom);if(!z)return;
   const had=document.activeElement===calcTa,sel=had?[calcTa.selectionStart,calcTa.selectionEnd]:null;
+  IND=isNotes()?'\t':'  ';
   const {lines,meta}=treeToCalc(z),text=lines.join('\n');
   if(calcTa.value!==text)calcTa.value=text;
   CV.lines=lines;CV.meta=meta;
@@ -5056,29 +5112,34 @@ function caretLine(){return calcTa.value.slice(0,calcTa.selectionStart).split('\
 function markLine(){
   const li=document.activeElement===calcTa?caretLine():-1;if(li===CV.on)return;
   const ns=$('calcNums').children;if(ns[CV.on])ns[CV.on].classList.remove('on');if(ns[li])ns[li].classList.add('on');CV.on=li;
-  const cc=$('calcCur'),r=calcHl.children[li];
+  const cc=$('calcCur'),r=isNotes()?null:calcHl.children[li];
   if(r){cc.style.top=r.offsetTop+'px';cc.style.height=Math.max(24,r.offsetHeight)+'px';cc.classList.add('on')}else cc.classList.remove('on');
 }
 document.addEventListener('selectionchange',()=>{if(!calcView.hidden)markLine()});
-function syncSwitch(){const c=viewOf(cur())==='calc';$('vOutline').setAttribute('aria-pressed',String(!c));$('vCalc').setAttribute('aria-pressed',String(c));
+function syncSwitch(){const v=viewOf(cur());$('vOutline').setAttribute('aria-pressed',String(v==='outline'));$('vCalc').setAttribute('aria-pressed',String(v==='calc'));$('vNotes').setAttribute('aria-pressed',String(v==='notes'));
+  document.body.classList.toggle('notesmode',v==='notes'&&!state.q);calcView.classList.toggle('notes',v==='notes');
+  calcTa.placeholder=v==='notes'?'Start writing':'';
   const sw=$('ckbar').querySelector('.sw');if(sw)sw.textContent='Outline'}
 function setView(v){
-  const d=cur();if(viewOf(d)===v){if(v==='calc'&&state.q)setSearch('');return}
+  const d=cur();if(viewOf(d)===v){if(v!=='outline'&&state.q)setSearch('');return}
   let f=null;const a=document.activeElement;
-  if(v==='calc'&&a&&a.dataset&&a.dataset.id&&list.contains(a))f={id:a.dataset.id,pos:a.classList.contains('txt')?getSel(a)[0]:null};
-  if(v==='outline'&&a===calcTa){const m=CV.meta[caretLine()];if(m&&(m.id||m.note))f={id:m.id||m.note}}
+  if(v!=='outline'&&a&&a.dataset&&a.dataset.id&&list.contains(a))f={id:a.dataset.id,pos:a.classList.contains('txt')?getSel(a)[0]:null};
+  if(a===calcTa){const m=CV.meta[caretLine()];if(m&&(m.id||m.note))f={id:m.id||m.note}}
   endBurst();
-  if(v==='calc')d.view='calc';else delete d.view;
+  if(v==='outline')delete d.view;else d.view=v;
   if(state.q){state.q='';searchEl.value=''}
   save();
-  if(v==='calc'){renderOutline({focus:null});if(f||matchMedia('(pointer:fine)').matches)calcFocusItem(f||{})}
+  if(v!=='outline'){renderOutline({focus:null});if(f||matchMedia('(pointer:fine)').matches)calcFocusItem(f||{})}
   else{if(a===calcTa)calcTa.blur();renderOutline({focus:f?{id:f.id,pos:null}:null})}
-  toast(v==='calc'?'Calc view':'Outline view');
+  toast(v==='calc'?'Calc view':v==='notes'?'Notes view':'Outline view');
 }
 $('vOutline').addEventListener('click',()=>setView('outline'));
 $('vCalc').addEventListener('click',()=>setView('calc'));
+$('vNotes').addEventListener('click',()=>setView('notes'));
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='m'||e.key==='M')){e.preventDefault();e.stopPropagation();setView(viewOf(cur())==='calc'?'outline':'calc')}
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='m'||e.key==='M')){e.preventDefault();e.stopPropagation();setView(viewOf(cur())==='outline'?'calc':'outline')}
+  /* Ctrl+Alt+N: in and out of Notes view */
+  else if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.shiftKey&&(e.code==='KeyN')){e.preventDefault();e.stopPropagation();setView(viewOf(cur())==='notes'?'outline':'notes')}
 },true);
 /* ---- editing keys in the notepad ---- */
 function setRange(a,b,str,mode){calcTa.setRangeText(str,a,b,mode||'end');calcInput()}
@@ -5087,7 +5148,7 @@ function shiftLines(dir){
   const ls=v.lastIndexOf('\n',s-1)+1;let le=v.indexOf('\n',e>s&&v[e-1]==='\n'?e-1:e);if(le<0)le=v.length;
   const block=v.slice(ls,le).split('\n');let first=0,delta=0;
   const out=block.map((l,i)=>{
-    if(dir>0){if(i===0)first=2;delta+=2;return IND+l}
+    if(dir>0){if(i===0)first=IND.length;delta+=IND.length;return IND+l}
     const cut=l[0]==='\t'?1:Math.min(2,l.match(/^ */)[0].length);if(i===0)first=-Math.min(cut,s-ls);delta-=cut;return l.slice(cut);
   });
   calcTa.setRangeText(out.join('\n'),ls,le,'preserve');
@@ -5151,7 +5212,7 @@ calcTa.addEventListener('click',e=>{
 });
 /* the line under the mouse is lit, across the number, the text and the answer */
 const calcHov=$('calcHov');let hovI=-1;
-function hoverLine(y){
+function hoverLine(y){if(isNotes())return;
   const rows=calcHl.children;let i=-1;
   for(let k=0;k<rows.length;k++){const r=rows[k];if(y>=r.offsetTop&&y<r.offsetTop+Math.max(24,r.offsetHeight)){i=k;break}}
   if(i===hovI)return;hovI=i;
@@ -5161,8 +5222,8 @@ function hoverLine(y){
 calcView.querySelector('.cgrid').addEventListener('mousemove',e=>{if(!matchMedia('(hover:hover)').matches)return;hoverLine(e.clientY-calcHl.getBoundingClientRect().top)});
 calcView.querySelector('.cgrid').addEventListener('mouseleave',()=>{hovI=-1;calcHov.classList.remove('on')});
 let calcRT=0;
-window.addEventListener('resize',()=>{if(viewOf(cur())!=='calc'||calcView.hidden)return;cancelAnimationFrame(calcRT);calcRT=requestAnimationFrame(paintCalc)});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(viewOf(cur())==='calc'&&!calcView.hidden)paintCalc()});
+window.addEventListener('resize',()=>{if(viewOf(cur())==='outline'||calcView.hidden)return;cancelAnimationFrame(calcRT);calcRT=requestAnimationFrame(paintCalc)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(viewOf(cur())!=='outline'&&!calcView.hidden)paintCalc()});
 /* the phone's calc key bar */
 const ckbar=$('ckbar');
 ckbar.addEventListener('mousedown',e=>e.preventDefault());
@@ -5333,7 +5394,7 @@ function setSideHidden(h){
   $('app').classList.toggle('sidehide',h);setDrawer(false);
   try{h?localStorage.setItem(SIDEKEY,'hidden'):localStorage.removeItem(SIDEKEY)}catch(e){}
   const b=$('sideTog');b.setAttribute('aria-label',h?'Keep the sidebar open':'Hide the sidebar');b.title=(h?'Keep the sidebar open':'Hide the sidebar')+' (Ctrl+\\)';
-  if(viewOf(cur())==='calc'&&!calcView.hidden)requestAnimationFrame(paintCalc);
+  if(viewOf(cur())!=='outline'&&!calcView.hidden)requestAnimationFrame(paintCalc);
 }
 try{if(localStorage.getItem(SIDEKEY)==='hidden')setSideHidden(true)}catch(e){}
 $('sideTog').addEventListener('click',()=>{if(!wideScreen()){setDrawer(false);return}setSideHidden(!$('app').classList.contains('sidehide'))});
