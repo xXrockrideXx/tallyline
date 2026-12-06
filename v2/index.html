@@ -1679,7 +1679,9 @@ const WALK_RE=/^\s*(\d{4,6})((?:\s*[,\-]\s*\d{1,6})*)(?:\s+(.*))?$/;
 /* a bank on its own: 203 Lamp out (the bank), 203*10 Lamp out (machines 20301 to 20310) */
 const WALK_BANK=/^\s*(\d{3})(?:\s*[*x×]\s*(\d{1,2}))?(?=\s|$)(?:\s+(.*))?$/i;
 /* gaming tables: BAC5 Service, RPK3 Touchpad faulty, BJ3,5 Shuffler faulty (BJ3 and BJ5), AR1-3 (AR1 to AR3) */
-const WALK_TBL=/^\s*([A-Za-z]{1,4})(\d{1,3})((?:\s*[,\-]\s*\d{1,3})*)(?=\s|$)(?:\s+(.*))?$/;
+/* short codes in capitals (BJ6, RPK10); longer names keep their spelling with a capital first letter (Curve22, Booth12) */
+const locUp=s=>/^[A-Za-z]{1,4}\d/.test(s)?s.toUpperCase():s[0].toUpperCase()+s.slice(1);
+const WALK_TBL=/^\s*([A-Za-z]{1,12})(\d{1,3})((?:\s*[,\-]\s*\d{1,3})*)(?=\s|$)(?:\s+(.*))?$/;
 /* a fault with its machines in braces: BV door open {10101,20503,40602,3,90701-4}.
    A short number belongs to the bank before it (40602,3 is 40602 and 40603); 90701-4 is 90701 to 90704; tables too (BJ3,5) */
 function walkBrace(list){
@@ -1707,7 +1709,7 @@ function walkParse(t){
   if(nm)return{machines:[nm[1]],fault:(nm[2]||'').trim(),table:true};
   const g=(t||'').match(WALK_TBL);
   if(g){
-    const pre=g[1].toUpperCase(),out=[pre+g[2]];let last=+g[2];
+    const pre=g[1].length<=4?g[1].toUpperCase():locUp(g[1]),out=[pre+g[2]];let last=+g[2];
     (g[3].match(/[,\-]\s*\d+/g)||[]).forEach(p=>{const v=+p.replace(/^[,\-]\s*/,'');
       if(p[0]==='-'&&v>last&&v-last<=50)for(let i=last+1;i<=v;i++)out.push(pre+i);else out.push(pre+v);last=v});
     return{machines:[...new Set(out)],fault:(g[4]||'').trim(),table:true};
@@ -2118,14 +2120,14 @@ const ALL_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*@?(all|everyone|everybody
 function callParse(t){
   if(!t||isQuery(t)||isWalk(t))return null;
   const am=plain(t).match(ALL_CALL);
-  if(am){const body=am[2].trim(),c=body.match(/^([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
-    return{time:am[1]||'',code:c?c[1].toUpperCase():'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:['*'],all:true}}
+  if(am){const body=am[2].trim(),c=body.match(/^([A-Za-z]{1,12}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
+    return{time:am[1]||'',code:c?locUp(c[1]):'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:['*'],all:true}}
   const m=plain(t).match(CALL_RE);if(!m)return null;
-  const body=m[2].trim(),c=body.match(/^([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
-  return{time:m[1]||'',code:c?c[1].toUpperCase():'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:m[3].split(/\s*,\s*/).map(x=>x.replace(/^@/,''))};
+  const body=m[2].trim(),c=body.match(/^([A-Za-z]{1,12}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
+  return{time:m[1]||'',code:c?locUp(c[1]):'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:m[3].split(/\s*,\s*/).map(x=>x.replace(/^@/,''))};
 }
 /* a call written without "> @person" under a heading such as Tables goes to whoever has that duty in the Staff list */
-const LOOSE_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?([A-Za-z]{1,4}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/;
+const LOOSE_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?([A-Za-z]{1,12}\d{1,3}(?:\s*[,\-]\s*\d{1,3})*|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/;
 const TIME_CALL=/^\s*(\d{1,2}:\d{2})\s+(.+)$/;
 const headKey=t=>plain(t||'').replace(/^\s*\$/,'').replace(/\s*(=:?|:=|\s:)\s*$/,'').trim().toLowerCase();
 /* which duty looks after calls under a heading: the same word (tables / tables), part of it (curves / curve technician),
@@ -2162,7 +2164,7 @@ function callIndex(){
             let who=impl;
             /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
             if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
-            if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:q[2].toUpperCase(),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
+            if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
             else if(who&&r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:who,implied:true,h})}
         }
       }
@@ -3524,7 +3526,7 @@ function fillWalk(){
 }
 /* the rows of one or more lists, as a report: titles (with depth), Machine | Fault headers, machines (with the line's photos) */
 function walkRows(hs){
-  const rows=[];let count=0,allTbl=true,need=false,hd=null;
+  const rows=[];let count=0,allTbl=true,need=false,hd=null,anyTbl=false,anyLoc=false;
   const head=(name,d)=>{rows.push({k:'title',d,c:[(d?'>'.repeat(d)+' ':'')+name,''],name});need=true};
   const IMG=/!\[([^\]]*)\]\(img:([\w.-]+)\)/g;
   const imgsOf=t=>[...(t||'').matchAll(IMG)].map(m=>({c:m[1],k:m[2]}));
@@ -3539,7 +3541,7 @@ function walkRows(hs){
         needHead(p.table);
         const imgs=photos(c);
         p.machines.forEach((m,i)=>{rows.push({k:'row',c:[m,walkFault(p)],done:c.done,imgs:i?[]:imgs});count++});
-        if(!p.table)allTbl=false;
+        if(!p.table)allTbl=false;else{anyTbl=true;if(p.machines.some(m=>/^[A-Za-z]{5}/.test(m)))anyLoc=true}
         if(c.children.length)lines(c,d,true);
       }else if(isSumBlock(c)||blockOf(c)||eqFlags(c.text)||ASSIGN.test(c.text)){}
       else if(faultOpen(c)!=null||W_CLOSE.test(c.text)){if(c.children.length)lines(c,d)}
@@ -3554,9 +3556,11 @@ function walkRows(hs){
     });
   }
   hs.forEach(h=>{head(walkName(h),0);lines(h,0)});
+  /* all slot machines: machines; all tables: tables; anything else (Curve22, or tables and machines together): locations */
+  if(count&&((allTbl&&anyLoc)||(!allTbl&&anyTbl)))allTbl='loc';
   return{rows,count,allTbl};
 }
-const walkCountLabel=(n,tbl)=>n+(tbl?(n===1?' table':' tables'):(n===1?' machine':' machines'));
+const walkCountLabel=(n,tbl)=>n+(tbl==='loc'?(n===1?' location':' locations'):tbl?(n===1?' table':' tables'):(n===1?' machine':' machines'));
 function copyWalk(hs){
   let{rows,count,allTbl}=walkRows(hs);
   if(!count){toast('No machines to copy');return}
