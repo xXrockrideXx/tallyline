@@ -563,6 +563,14 @@ details.dutysum[open]{gap:6px}
 .mch.loc{color:#a3346f;background:#fbe1ef}
 :root[data-tl-theme="dark"] .mch.loc{color:#ff9fd0;background:#3b1b2f}
 @media (prefers-color-scheme:dark){:root:not([data-tl-theme]) .mch.loc{color:#ff9fd0;background:#3b1b2f}}
+/* parts issued */
+.pn{font:600 12.5px/1 var(--f-mono);color:var(--tot);background:var(--tot-soft);border-radius:5px;padding:4px 6px;letter-spacing:.02em}
+.pq{font:600 12.5px/1 var(--f-mono);color:var(--ink)}
+.pfor{color:var(--muted);font-size:13px}
+.ptotal{font:600 12px/1 var(--f-mono);color:var(--tot);background:var(--tot-soft);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.pcount{font:600 12px/1 var(--f-mono);color:var(--tot);background:var(--tot-soft);border:0;border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.pcount[aria-expanded="true"]{background:var(--tot);color:var(--surface)}
+.node.done>.row .pn{color:var(--muted);background:none;border:1px solid var(--line);text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -791,6 +799,7 @@ details.dutysum[open]{gap:6px}
     </dl>
     <h3>Calls</h3>
     <dl class="keys">
+      <dt>Parts issued</dt><dd>Under a heading called Store (or Parts), or on a line starting with PN: <code>PN: G10652 x2 for 13307 reel motor &gt; @Mbasa</code>. The part number, how many, what it was for and who took it. The heading totals the parts, each person in the Staff list gets "2 parts" to tap open, and ⋯ → Parts issued → Copy pastes them into Excel</dd>
       <dt>&gt; @all</dt><dd>At the end of a call (<code>02:15 430 Toppers switched over &gt; @all</code>) hands it to everyone in the Staff list above. <code>&gt; all</code>, <code>&gt; everyone</code> and <code>&gt; All_Staff</code> work too</dd>
     </dl>
     <h3>Alarms</h3>
@@ -2129,7 +2138,7 @@ function markDuties(only){
 const CALL_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
 const ALL_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*@?(all|everyone|everybody|all[ _-]?staff)\s*$/iu;
 function callParse(t){
-  if(!t||isQuery(t)||isWalk(t))return null;
+  if(!t||isQuery(t)||isWalk(t)||isPN(t))return null;
   const am=plain(t).match(ALL_CALL);
   if(am){const body=am[2].trim(),c=body.match(/^([A-Za-z]{1,12}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
     return{time:am[1]||'',code:c?locUp(c[1]):'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:['*'],all:true}}
@@ -2161,6 +2170,8 @@ function callIndex(){
   (function w(h){
     let impl=null,looked=false,staff=null;
     h.children.forEach(c=>{
+      /* parts taken from the store are not calls */
+      if(!isWalk(c.text)&&partParse(c))return;
       /* walkabout lists count too ($Tables): their lines keep the walkabout look */
       if(!isWalk(c.text)){
         const p=callParse(c.text);
@@ -2186,7 +2197,8 @@ function callIndex(){
 }
 const callShort=x=>x.p.code||x.p.fault;
 const openCalls=new Set();
-function markCalls(only){
+function markCalls(only){markCallsCore(only);markParts(only)}
+function markCallsCore(only){
   if(!only||!CALLS)CALLS=callIndex();
   const els=only?[only]:list.querySelectorAll('.txt');
   els.forEach(t=>{
@@ -3526,6 +3538,8 @@ function fillWalk(){
     box.append(r);
   };
   names.forEach(nm=>add('$'+nm,hs.filter(h=>walkName(h)===nm)));
+  if(partIndex().size){const r=document.createElement('div');r.className='wrow';const l=document.createElement('span');l.textContent='Parts issued';r.append(l);
+    const b=document.createElement('button');b.className='mi wbtn';b.type='button';b.textContent='Copy';b.title='Copy the parts issued for Excel';b.addEventListener('click',()=>{setPop(false);copyParts()});r.append(b);box.append(r)}
   if(new Set(tops.map(walkName)).size>1)add('All lists',tops);
   if(hs.length){
     /* on: list name, sub-headings and Machine | Fault rows; off: just the machines and faults */
@@ -4956,6 +4970,7 @@ function hlLine(l,warn){
 function blockOf(n){const pa=par(n.id);if(!pa)return null;const s=pa.children;for(let i=s.indexOf(n)-1;i>=0;i--){if(W_CLOSE.test(s[i].text))return null;if(BLOCK_RE.test(s[i].text)&&!s[i].children.length)return isSumBlock(s[i])?s[i]:null}return null}
 function calcChip(n,e){
   if(!n||!e)return'';
+  if(partParse(n)){const p=partParse(n);return'<span class="pq" title="Parts">×'+p.qty+'</span>'}
   const t=(n.text||'').trim();let h='',v=false,soft=false;
   /* a block typed inside a $ list is a fault block for machines, not a sum: say so */
   if(WALKIDS.has(n.id)&&faultOpen(n)!=null)
@@ -5172,6 +5187,92 @@ function importV1(silent){
   return n;
 }
 $('v1Btn').addEventListener('click',()=>{setPop(false);importV1(false)});
+/* ---------- Parts issued from the store ----------
+   Under a heading called Store, Stores, Parts or Parts issued (or on any line starting with PN):
+     PN: G10652 x2 > @Mbasa
+     03:40 G10652 x2 for 13307 reel motor > @Mbasa
+   The part number, how many, what it was for (a machine or table) and who took it. The heading totals the parts,
+   each person in the Staff list gets "2 parts" to tap open, and ⋯ → Parts issued copies the lot for Excel */
+const STORE_HEAD=/^(stores?|storeroom|parts|parts issued|parts out)$/;
+const PART_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(?:PN\s*[:#]?\s*)?([A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*)(?:\s*[x×*]\s*(\d{1,4}))?(?:\s+(.*?))?\s*$/u;
+const PART_WHO=/\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
+const isPN=t=>/^\s*(?:\d{1,2}:\d{2}\s+)?PN\b/i.test(plain(t||''));
+function inStore(n){for(let p=par(n.id);p&&p.id!=='root';p=par(p.id)){const k=headKey(p.text);if(STORE_HEAD.test(k))return true}return false}
+function partParse(n){
+  const raw=plain(n.text||'');if(!raw.trim()||isQuery(raw)||isWalk(raw))return null;
+  if(!isPN(raw)&&!inStore(n))return null;
+  let t=raw,people=[];const w=t.match(PART_WHO);if(w){people=w[1].split(/\s*,\s*/).map(x=>x.replace(/^@/,''));t=t.slice(0,w.index)}
+  const m=t.match(PART_RE);if(!m)return null;
+  let rest=(m[4]||'').trim(),loc='';
+  /* what it was for: "for 13307", or a machine / table code straight after (13307, BJ6, Curve22) */
+  const f=rest.match(/^(?:for\s+)?(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i);
+  if(f&&(/^for\s/i.test(rest)||/^\d{3,6}$/.test(f[1])||/^[A-Za-z]{1,12}\d{1,3}$/.test(f[1]))){loc=/^\d/.test(f[1])?f[1]:locUp(f[1]);rest=f[2]}
+  return{time:m[1]||'',pn:m[2].toUpperCase(),qty:+(m[3]||1),loc,desc:rest.trim(),people};
+}
+let PARTS=new Map();
+function partIndex(){const out=new Map();(function w(n){n.children.forEach(c=>{const p=partParse(c);if(p)out.set(c.id,{n:c,p});else w(c)})})(cur().root);return out}
+const openParts=new Set();
+function partLine(p,n){
+  return'<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+
+    '<span class="pn" title="Part number">'+esc(p.pn)+'</span><span class="pq" title="How many">×'+p.qty+'</span>'+
+    (p.loc?'<span class="pfor">for</span><span class="mch'+mchCls(p.loc,/^[A-Za-z]/.test(p.loc),n)+'">'+esc(p.loc)+'</span>':'')+
+    (p.desc?'<span class="cfault">'+esc(p.desc)+'</span>':'')+
+    (p.people.length?'<span class="darr" aria-label="to">›</span><span>'+p.people.map(w=>'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(', ')+'</span>':'')+'</span>';
+}
+function markParts(only){
+  if(!only)PARTS=partIndex();
+  const els=only?[only]:list.querySelectorAll('.txt');
+  els.forEach(t=>{
+    if(t.dataset.raw||t.classList.contains('tabrow'))return;
+    const n=node(t.dataset.id);if(!n)return;
+    const p=only?partParse(n):(PARTS.get(n.id)||{}).p;if(!p)return;
+    t.innerHTML=partLine(p,n);
+  });
+  if(only)return;
+  list.querySelectorAll('.pcount,.partlist,.ptotal').forEach(e=>e.remove());
+  /* the Store heading: how many parts went out */
+  list.querySelectorAll('.node').forEach(nd=>{
+    const n=node(nd.dataset.id);if(!n||!STORE_HEAD.test(headKey(n.text)))return;
+    let q=0;PARTS.forEach(x=>{for(let a=par(x.n.id);a&&a.id!=='root';a=par(a.id))if(a===n){q+=x.p.qty;break}});
+    if(!q)return;const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
+    const s=document.createElement('span');s.className='ptotal';s.textContent=q+(q===1?' part':' parts');s.title='Parts issued';chips.prepend(s);
+  });
+  /* in the Staff list: each person's parts, tap to list them */
+  const under=(x,r)=>{for(let a=x;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
+  list.querySelectorAll('.node').forEach(nd=>{
+    const n=node(nd.dataset.id);if(!n||WALKIDS.has(n.id))return;const dp=dutyParse(n.text);if(!dp)return;
+    const staff=par(n.id),scope=staff&&staff.id!=='root'?(par(staff.id)||cur().root):cur().root;
+    const names=dp.people.map(personName).map(x=>x.toLowerCase());
+    const mine=[...PARTS.values()].filter(x=>x.p.people.some(w=>names.includes(w.toLowerCase()))&&under(x.n,scope));
+    if(!mine.length)return;
+    const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
+    const q=mine.reduce((s,x)=>s+x.p.qty,0),open=openParts.has(n.id);
+    const b=document.createElement('button');b.type='button';b.className='pcount';b.dataset.id=n.id;
+    b.textContent=q+(q===1?' part':' parts');b.title='Tap to '+(open?'hide':'list')+' them';b.setAttribute('aria-expanded',String(open));
+    chips.prepend(b);
+    if(open){
+      const l=document.createElement('div');l.className='callist partlist';
+      mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+
+        '<span class="pn">'+esc(x.p.pn)+'</span><span class="pq">×'+x.p.qty+'</span>'+(x.p.loc?'<span class="mch'+mchCls(x.p.loc,/^[A-Za-z]/.test(x.p.loc),x.n)+'">'+esc(x.p.loc)+'</span>':'')+(x.p.desc?'<span>'+esc(x.p.desc)+'</span>':'')+'</button>').join('');
+      const after=nd.querySelector(':scope>.callist:not(.partlist)')||nd.querySelector(':scope>.row');after.after(l);
+    }
+  });
+}
+list.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.pcount');
+  if(b){e.preventDefault();e.stopPropagation();const id=b.dataset.id;if(openParts.has(id))openParts.delete(id);else openParts.add(id);markCalls();}
+},true);
+/* ⋯ → Parts issued: Time, Part number, Qty, For, Note, Issued to, ready to paste into Excel */
+function copyParts(){
+  const rows=[...partIndex().values()];if(!rows.length){toast('No parts issued here');return}
+  const head=['Time','Part number','Qty','For','Note','Issued to'];
+  const data=rows.map(x=>[x.p.time,x.p.pn,String(x.p.qty),x.p.loc,x.p.desc,x.p.people.join(', ')]);
+  const text=[head,...data].map(r=>r.join('\t')).join('\n');
+  const html='<table><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>'+data.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i===2?' style="mso-number-format:0"':' style="mso-number-format:\\@"')+'>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+  const q=rows.reduce((s,x)=>s+x.p.qty,0);
+  copyRich(text,html,'Copied '+q+(q===1?' part':' parts')+'. Paste into Excel');
+}
 /* a short tour of the Calc view, added once and opened the first time v2 runs */
 function v2Welcome(){
   if(store.v2w)return;store.v2w=1;
