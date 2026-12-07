@@ -638,6 +638,9 @@ body.notesmode .list .node>.row{margin-left:-24px}
 .cnt.qchip.open::after{transform:rotate(180deg)}
 .cnt.qchip:hover::after,.cnt.qchip.open::after{text-decoration:none}
 @media (prefers-reduced-motion:reduce){.cnt.qchip::after{transition:none}}
+/* typed names after > : the name in blue, no @ */
+.tag.pname{color:var(--accent);background:none;padding:0;font-style:normal;font-weight:500}
+.cimp .tag.pname{font-style:normal}
 </style>
 </head>
 <body>
@@ -2301,11 +2304,11 @@ function markCallsCore(only){
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
     const x=CALLS.get(t.dataset.id);if(!x)return;
     /* a walkabout line keeps its look, with who has it added at the end */
-    if(WALKIDS.has(x.n.id)&&walkParseN(x.n)){const f=t.querySelector('.mgrid')?t.querySelector('.mgrid').children[1]:null;if(f&&!f.querySelector('.cwho'))f.insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+'"> › '+x.people.map(esc).join(x.implied?' / ':', ')+'</span>');return}
+    if(WALKIDS.has(x.n.id)&&walkParseN(x.n)){const f=t.querySelector('.mgrid')?t.querySelector('.mgrid').children[1]:null;if(f&&!f.querySelector('.cwho'))f.insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+'"> › '+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span>');return}
     const p=x.p;
     if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+mchCls(p.code,p.table,x.n)+'">'+esc(p.code)+'</span>':'')+
-      '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
+      '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
   });
   if(only)return;
   list.querySelectorAll('.ccount,.callist').forEach(e=>e.remove());
@@ -5347,7 +5350,7 @@ function partLine(p,n){
     p.items.map((x,i)=>(i?'<span class="pfor">,</span>':'')+'<span class="pn" title="Part number">'+esc(x.pn)+'</span><span class="pq" title="How many">×'+x.qty+'</span>').join('')+
     (p.loc?'<span class="pfor">for</span><span class="mch'+mchCls(p.loc,/^[A-Za-z]/.test(p.loc),n)+'">'+esc(p.loc)+'</span>':'')+
     (p.desc?'<span class="cfault">'+esc(p.desc)+'</span>':'')+
-    (p.people.length?'<span class="darr" aria-label="to">›</span><span>'+p.people.map(w=>'<span class="tag" data-tag="@'+esc(w)+'">@'+esc(w)+'</span>').join(', ')+'</span>':'')+'</span>';
+    (p.people.length?'<span class="darr" aria-label="to">›</span><span>'+p.people.map(w=>'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(', ')+'</span>':'')+'</span>';
 }
 function markParts(only){
   if(!only)PARTS=partIndex();
