@@ -856,7 +856,7 @@ body.notesmode .list .node>.row{margin-left:-24px}
       <dt><code>shopping_cart {</code></dt><dd>A block: the lines inside, up to a line with just <code>}</code> (or the lines indented under it), are added up, and the name becomes a variable, so <code>budget - shopping_cart</code> works</dd>
       <dt><code>greentea : R25</code></dt><dd>A word, a space and a colon sets a variable, like <code>greentea = R25</code></dd>
       <dt><code>; note</code></dt><dd>A line starting with ; is a comment, like //</dd>
-      <dt>Conversions</dt><dd><code>10 km to mi</code>, <code>5 kg to lb</code>, <code>100°C to °F</code>, <code>body to K</code>, <code>200 hp to kW</code>, <code>100 kph to mph</code>, <code>1 mach to kph</code>, <code>1 year to days</code>, <code>2 GB to MB</code>. <code>to</code>, <code>in</code> or <code>as</code> all work</dd>
+      <dt>Conversions</dt><dd><code>10 km to mi</code>, <code>5 kg to lb</code>, <code>100°C to °F</code>, <code>body to K</code>, <code>200 hp to kW</code>, <code>100 kph to mph</code>, <code>1 mach to kph</code>, <code>1 year to days</code>, <code>2 GB to MB</code>. <code>to</code>, <code>in</code> or <code>as</code> all work. Adding two units gives the answer in the left one (<code>1 h + 30 min</code> is 1.5 h); add <code>in min</code> to choose</dd>
       <dt>Currencies</dt><dd><code>R360 - 25%</code>, <code>$100 to R</code>, <code>€50 + $25</code>, <code>500 JPY to GBP</code>. Uses the day's exchange rates when you're online (from the European Central Bank, via frankfurter.dev); amounts in one currency always add up</dd>
       <dt><code>2 ** 10</code></dt><dd>Powers, the same as <code>2 ^ 10</code></dd>
       <dt>Variable set twice</dt><dd>Gets a wavy underline, like CalNote's warning</dd>
@@ -1045,7 +1045,7 @@ const Calc=(()=>{
     if(l.u==='dur'&&qOf(r)&&qOf(r)[1]==='time')return{v:l.v+sign*r.v,u:'dur',st:l.st};
     if(qOf(l)&&qOf(l)[1]==='time'&&r.u==='dur')r=toQ(r);
     const lq=qOf(l),rq=qOf(r);
-    if(lq&&rq&&lq[1]==='temp'&&rq[1]==='temp'){const R=UN[rq[2]],L=(l.v-(R.a||0))/R.f,Rv=(r.v-(R.a||0))/R.f;return{v:(L+sign*Rv)*R.f+(R.a||0),u:r.u}}
+    if(lq&&rq&&lq[1]==='temp'&&rq[1]==='temp'){const U0=UN[lq[2]],L=(l.v-(U0.a||0))/U0.f,Rv=(r.v-(U0.a||0))/U0.f;return{v:(L+sign*Rv)*U0.f+(U0.a||0),u:l.u}}
     if(lq&&rq){if(lq[1]!==rq[1])throw 0;if(lq[1]==='money'&&moneyMix(lq[2],rq[2]))throw 0;return{v:l.v+sign*r.v,u:l.u}}
     if(lq&&!r.u&&!r.pct)return{v:l.v+sign*r.v*qF(l),u:l.u};
     if(rq&&!l.u&&!l.pct)return{v:l.v*qF(r)+sign*r.v,u:r.u};
@@ -1148,7 +1148,7 @@ const Calc=(()=>{
     if(l.u==='date'&&r.u==='date'&&sign<0)return{v:Math.round((l.v-r.v)*1440),u:'dur',st:(l.tm||r.tm)?'dhm':'days'};
     if(plainV(l)&&r.u==='date'&&sign>0)return{v:r.v+l.v,u:'date',tm:r.tm};
     const isU=s=>typeof s==='string'&&s.startsWith('u:'),stF=s=>s==='days'?1440:isU(s)?UN[s.slice(2)].f:60;
-    if(l.u==='dur'&&r.u==='dur')return{v:l.v+sign*r.v,u:'dur',st:l.st===r.st?l.st:isU(l.st)&&isU(r.st)?r.st:isU(l.st)?r.st:isU(r.st)?l.st:(l.st==='hm'||r.st==='hm'?'hm':'dhm')};
+    if(l.u==='dur'&&r.u==='dur')return{v:l.v+sign*r.v,u:'dur',st:l.st===r.st?l.st:isU(l.st)||isU(r.st)?l.st:(l.st==='hm'||r.st==='hm'?'hm':'dhm')};
     if(l.u==='dur'&&plainV(r))return{v:l.v+sign*r.v*stF(l.st),u:'dur',st:l.st};
     if(plainV(l)&&r.u==='dur')return{v:l.v*stF(r.st)+sign*r.v,u:'dur',st:r.st};
     throw 0;
@@ -1755,7 +1755,7 @@ function sumOf(list){
   if(qs.length){const q0=qParts(qs[0]),dim=q0[1],f=Calc.UN[q0[2]].f;
     const same=qs.every(x=>qParts(x)[1]===dim)&&(dim!=='money'||Calc.hasFX()||qs.every(x=>qParts(x)[2]===q0[2]));
     if(same&&dim!=='temp'&&(!durs.length||dim==='time'))return{val:{v:qs.reduce((p,x)=>p+x.v,0)+durs.reduce((p,x)=>p+x.v,0)+nums.reduce((p,x)=>p+x.v*f,0),u:qs[0].u},k:qs.length+durs.length+nums.length}}
-  if(durs.length&&!nums.length)return{val:{v:durs.reduce((p,x)=>p+x.v,0),u:'dur',st:durs.every(x=>x.st===durs[0].st)?durs[0].st:durs.every(x=>typeof x.st==='string'&&x.st.startsWith('u:'))?durs[durs.length-1].st:durs.every(x=>x.st==='days')?'days':durs.every(x=>x.st==='dhm'||x.st==='days')?'dhm':'hm'},k:durs.length};
+  if(durs.length&&!nums.length)return{val:{v:durs.reduce((p,x)=>p+x.v,0),u:'dur',st:durs.every(x=>x.st===durs[0].st)?durs[0].st:durs.every(x=>typeof x.st==='string'&&x.st.startsWith('u:'))?durs[0].st:durs.every(x=>x.st==='days')?'days':durs.every(x=>x.st==='dhm'||x.st==='days')?'dhm':'hm'},k:durs.length};
   return{val:nums.reduce((p,x)=>p+x.v,0),k:nums.length};
 }
 const asVal=x=>x.u?{v:x.v,u:x.u,tm:x.tm,st:x.st}:x.v;
