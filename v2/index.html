@@ -856,6 +856,9 @@ body.notesmode .list .node>.row{margin-left:-24px}
       <dt><code>shopping_cart {</code></dt><dd>A block: the lines inside, up to a line with just <code>}</code> (or the lines indented under it), are added up, and the name becomes a variable, so <code>budget - shopping_cart</code> works</dd>
       <dt><code>greentea : R25</code></dt><dd>A word, a space and a colon sets a variable, like <code>greentea = R25</code></dd>
       <dt><code>; note</code></dt><dd>A line starting with ; is a comment, like //</dd>
+      <dt>Conversions</dt><dd><code>10 km to mi</code>, <code>5 kg to lb</code>, <code>100°C to °F</code>, <code>body to K</code>, <code>200 hp to kW</code>, <code>100 kph to mph</code>, <code>1 mach to kph</code>, <code>1 year to days</code>, <code>2 GB to MB</code>. <code>to</code>, <code>in</code> or <code>as</code> all work</dd>
+      <dt>Currencies</dt><dd><code>R360 - 25%</code>, <code>$100 to R</code>, <code>€50 + $25</code>, <code>500 JPY to GBP</code>. Uses the day's exchange rates when you're online (from the European Central Bank, via frankfurter.dev); amounts in one currency always add up</dd>
+      <dt><code>2 ** 10</code></dt><dd>Powers, the same as <code>2 ^ 10</code></dd>
       <dt>Variable set twice</dt><dd>Gets a wavy underline, like CalNote's warning</dd>
     </dl>
     <h3>Vim keys (⋯ → Vim keys, on a PC; in Outline view)</h3>
@@ -1019,6 +1022,21 @@ const Calc=(()=>{
   U('energy',1,'Wh');U('energy',1e3,'kWh');U('energy',1e6,'MWh');U('power',1,'W','watt','watts');U('power',1e3,'kW');U('power',1e6,'MW');
   U('area',1,'m2','m²','sqm');U('area',1e-4,'cm2','cm²');U('area',1e4,'ha');U('area',1e6,'km2','km²');
   U('time',1/60,'s','sec','secs','second','seconds');U('time',1,'min','mins','minute','minutes');U('time',60,'h','hr','hrs','hour','hours');U('time',1440,'day','days');U('time',10080,'week','weeks');
+  U('power',745.69987,'hp');
+  U('speed',1,'m/s','mps');U('speed',1/3.6,'km/h','kph','kmh');U('speed',0.44704,'mph','mi/h');U('speed',0.514444,'knots','knot','kn');U('speed',343,'mach','Mach');
+  U('time',525949.2,'year','years','yr','yrs');U('time',43829.1,'month','months');
+  /* temperature: kept in kelvin; °C and °F have an offset as well as a size */
+  UN['°C']={d:'temp',f:1,a:273.15,n:'°C'};UN['°F']={d:'temp',f:5/9,a:459.67*5/9,n:'°F'};
+  ['celsius','degC'].forEach(k=>UN[k]=UN['°C']);['fahrenheit','degF'].forEach(k=>UN[k]=UN['°F']);
+  UN.kelvin=UN.K={d:'temp',f:1,a:0,n:'K',noAttach:true};UN.kelvin={d:'temp',f:1,a:0,n:'K'};
+  /* money: amounts are kept in euro so they can be converted at the day's rates. Until rates have loaded, amounts
+     in one currency still add up; mixing currencies needs the rates */
+  const CUR_SYM={R:'ZAR',$:'USD','€':'EUR','£':'GBP','¥':'JPY'},SYM_OF={ZAR:'R',USD:'$',EUR:'€',GBP:'£',JPY:'¥'};
+  const CUR_CODES='ZAR USD EUR GBP JPY AUD CAD CHF CNY NZD SEK NOK DKK INR BRL MXN HKD SGD KRW PLN CZK HUF TRY ILS THB MYR IDR PHP BWP NAD'.split(' ');
+  CUR_CODES.forEach(c=>{UN[c]={d:'money',f:1,n:c}});['rand','Rand'].forEach(k=>UN[k]=UN.ZAR);
+  let FX=null;
+  function setFX(rates){FX=rates;CUR_CODES.forEach(c=>{const r=c==='EUR'?1:rates[c];UN[c].f=r?1/r:NaN})}
+  const moneyMix=(a,b)=>a!==b&&!FX;
   const qOf=x=>x&&typeof x.u==='string'&&x.u.startsWith('q|')?x.u.split('|'):null;
   const qF=x=>UN[qOf(x)[2]].f;
   function toQ(x){return x.u==='dur'?{v:x.v,u:'q|time|min'}:x}
@@ -1027,7 +1045,8 @@ const Calc=(()=>{
     if(l.u==='dur'&&qOf(r)&&qOf(r)[1]==='time')return{v:l.v+sign*r.v,u:'dur',st:l.st};
     if(qOf(l)&&qOf(l)[1]==='time'&&r.u==='dur')r=toQ(r);
     const lq=qOf(l),rq=qOf(r);
-    if(lq&&rq){if(lq[1]!==rq[1])throw 0;return{v:l.v+sign*r.v,u:l.u}}
+    if(lq&&rq&&lq[1]==='temp'&&rq[1]==='temp'){const R=UN[rq[2]],L=(l.v-(R.a||0))/R.f,Rv=(r.v-(R.a||0))/R.f;return{v:(L+sign*Rv)*R.f+(R.a||0),u:r.u}}
+    if(lq&&rq){if(lq[1]!==rq[1])throw 0;if(lq[1]==='money'&&moneyMix(lq[2],rq[2]))throw 0;return{v:l.v+sign*r.v,u:l.u}}
     if(lq&&!r.u&&!r.pct)return{v:l.v+sign*r.v*qF(l),u:l.u};
     if(rq&&!l.u&&!l.pct)return{v:l.v*qF(r)+sign*r.v,u:r.u};
     throw 0;
@@ -1035,6 +1054,7 @@ const Calc=(()=>{
   function convQ(x,un){
     if(x.u==='dur'&&un.d==='time')return{v:x.v,u:'q|time|'+un.n};
     const q=qOf(x);if(!q||q[1]!==un.d)throw 0;
+    if(q[1]==='money'&&moneyMix(q[2],un.n))throw 0;
     return{v:x.v,u:'q|'+q[1]+'|'+un.n};
   }
   const WORDOP={plus:'+',minus:'-',times:'*',per:'/',divided:'/',of:'of',off:'off',mod:'mod'};
@@ -1043,11 +1063,19 @@ const Calc=(()=>{
     return withTime?{v:d+(n.getHours()*60+n.getMinutes())/1440,u:'date',tm:true}:{v:d,u:'date',tm:false}}
   const tok=x=>typeof x==='object'&&x?Object.assign({t:'n'},x):{t:'n',v:x};
   function tokenize(s){
-    const T=[];let i=0;
+    const T=[];let i=0,curNext=null;
     while(i<s.length){
       const c=s[i];
       if(/\s/.test(c)){i++;continue}
-      if(/[R$€£]/.test(c)&&/[\d.]/.test(s[i+1]||'')&&!/[A-Za-z0-9_]/.test(s[i-1]||'')){i++;continue}
+      if(/[R$€£¥]/.test(c)&&/[\d.]/.test(s[i+1]||'')&&!/[A-Za-z0-9_]/.test(s[i-1]||'')){curNext=CUR_SYM[c];i++;continue}
+      if(c==='*'&&s[i+1]==='*'){T.push({t:'^'});i+=2;continue}
+      {const prv=T[T.length-1];
+        /* a currency symbol after "to" (500 JPY to £) */
+        if(prv&&prv.t==='conv'&&CUR_SYM[c]&&!/[\d.]/.test(s[i+1]||'')){T.push({t:'unit',un:UN[CUR_SYM[c]]});i++;continue}
+        const sm=s.slice(i).match(/^(°\s?[CFcf]\b|km\/h|m\/s|mi\/h)/);
+        if(sm&&prv){const un=UN[sm[0].replace(/\s/g,'').replace(/^°([cf])$/,(x,y)=>'°'+y.toUpperCase())];
+          if(un&&prv.t==='n'&&!prv.u){prv.u='q|'+un.d+'|'+un.n;prv.v=prv.v*un.f+(un.a||0);i+=sm[0].length;continue}
+          if(un&&prv.t==='conv'){T.push({t:'unit',un});i+=sm[0].length;continue}}}
       const rest=s.slice(i);
       /* 2026.11.01, 2026-11-01 or 2026/11/01, optionally followed by a time */
       const dm=/[\d.]/.test(s[i-1]||'')?null:rest.match(/^(\d{4})([.\-\/])(\d{1,2})\2(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?(?![\d.])/);
@@ -1062,6 +1090,7 @@ const Calc=(()=>{
         let v=parseFloat(m[0].replace(/,/g,''));i+=m[0].length;
         const suf=s.slice(i).match(/^(k|K|mil|bn)(?![A-Za-z0-9_])/);
         if(suf){v*={k:1e3,K:1e3,mil:1e6,bn:1e9}[suf[1]];i+=suf[1].length}
+        if(curNext){const un=UN[curNext];curNext=null;T.push({t:'n',v:v*un.f,u:'q|money|'+un.n});continue}
         T.push({t:'n',v});continue;
       }
       const w=rest.match(/^[A-Za-z_][A-Za-z0-9_]*/);
@@ -1070,14 +1099,15 @@ const Calc=(()=>{
         if(s[i]==='²'&&UN[x+'²']){x+='²';i++}
         const prev=T[T.length-1];
         /* a unit straight after a number belongs to it; "in/to/as" before a unit converts */
-        if(UN[x]&&prev&&prev.t==='n'&&!prev.u&&!/^\s*\(/.test(s.slice(i))){
+        if(UN[x]&&!UN[x].noAttach&&prev&&prev.t==='n'&&!prev.u&&!/^\s*\(/.test(s.slice(i))){
           const un=UN[x];
-          if(un.d==='time'){prev.u='dur';prev.st=un.f>=1440?'days':'hm';prev.v=prev.v*un.f}
-          else{prev.u='q|'+un.d+'|'+un.n;prev.v=prev.v*un.f}
+          if(un.d==='time'&&un.f<43829){prev.u='dur';prev.st=un.f>=1440?'days':'hm';prev.v=prev.v*un.f}
+          else{prev.u='q|'+un.d+'|'+un.n;prev.v=prev.v*un.f+(un.a||0)}
           continue;
         }
         if(UN[x]&&prev&&prev.t==='conv'){T.push({t:'unit',un:UN[x]});continue}
-        if((lx==='in'||lx==='to'||lx==='as')&&T.length){const nx=s.slice(i).match(/^\s*([A-Za-z_][A-Za-z0-9_]*²?)/);if(nx&&UN[nx[1]]){T.push({t:'conv'});continue}}
+        if((lx==='in'||lx==='to'||lx==='as')&&T.length){const rs=s.slice(i),nx=rs.match(/^\s*([A-Za-z_][A-Za-z0-9_]*²?)/);
+          if((nx&&UN[nx[1]])||/^\s*(°\s?[CFcf]\b|km\/h|m\/s|mi\/h|[R$€£¥](?![\w\d]))/.test(rs)){T.push({t:'conv'});continue}}
         if(lx==='by'&&prev&&prev.t==='/')continue;
         if(WORDOP[lx])T.push({t:WORDOP[lx]});
         else if(lx==='x'&&prev&&(prev.t==='n'||prev.t===')')&&/^\s*[\d(.R$]/.test(s.slice(i)))T.push({t:'*'});
@@ -1255,7 +1285,7 @@ const Calc=(()=>{
       return r;
     });
   }
-  return{line,sheet,labelAt,looks,UN,FUNS:Object.keys(FUN)};
+  return{line,sheet,labelAt,looks,UN,FUNS:Object.keys(FUN),setFX,SYM_OF,hasFX:()=>!!FX};
 })();
 
 function fmt(v){
@@ -1282,8 +1312,12 @@ function fmtDur(min,st){
 }
 /* show and copy a value of any kind: number, date or duration */
 const qParts=x=>typeof x.u==='string'&&x.u.startsWith('q|')?x.u.split('|'):null;
-const fmtVal=x=>{const q=qParts(x);if(x.cur&&!x.u&&!q){const s=fmt(Math.abs(x.v));return(x.v<0?'−':'')+x.cur+s}return q?fmt(x.v/Calc.UN[q[2]].f)+' '+q[2]:x.u==='date'?fmtDate(x.v,x.tm):x.u==='dur'?fmtDur(x.v,x.st):fmt(x.v)};
-const rawVal=x=>{const q=qParts(x);return q?rawNum(x.v/Calc.UN[q[2]].f):x.u?fmtVal(x).replace('−','-'):rawNum(x.v)};
+const fmtQ=(x,q)=>{const un=Calc.UN[q[2]],n=(x.v-(un.a||0))/un.f;if(!isFinite(n))return'?';
+  const r=Math.abs(n)>=1||n===0?Math.round(n*100)/100:Number(n.toPrecision(3));
+  if(q[1]==='money'){const sy=Calc.SYM_OF[q[2]],s=fmt(Math.abs(Math.round(n*100)/100));return(n<0?'−':'')+(sy?sy+s:s+' '+q[2])}
+  return fmt(r)+(q[2].startsWith('°')?'':' ')+q[2]};
+const fmtVal=x=>{const q=qParts(x);if(q)return fmtQ(x,q);if(x.cur&&!x.u&&!q){const s=fmt(Math.abs(x.v));return(x.v<0?'−':'')+x.cur+s}return q?fmt(x.v/Calc.UN[q[2]].f)+' '+q[2]:x.u==='date'?fmtDate(x.v,x.tm):x.u==='dur'?fmtDur(x.v,x.st):fmt(x.v)};
+const rawVal=x=>{const q=qParts(x);return q?rawNum(Math.round((x.v-(Calc.UN[q[2]].a||0))/Calc.UN[q[2]].f*100)/100):x.u?fmtVal(x).replace('−','-'):rawNum(x.v)};
 
 /* ---------- Storage ---------- */
 let store,storageOK=true,saveT=null;
@@ -1716,8 +1750,9 @@ function nameCount(t){if(!plain(t).trim())return 0;const n=listCount(t);return n
 /* adds up a list of values: hours add up as hours, plain numbers as numbers; dates are not added */
 function sumOf(list){
   const durs=list.filter(x=>x.u==='dur'),nums=list.filter(x=>!x.u),qs=list.filter(x=>qParts(x));
-  if(qs.length&&!nums.length){const dim=qParts(qs[0])[1];
-    if(qs.every(x=>qParts(x)[1]===dim)&&(!durs.length||dim==='time'))return{val:{v:qs.reduce((p,x)=>p+x.v,0)+durs.reduce((p,x)=>p+x.v,0),u:qs[0].u},k:qs.length+durs.length}}
+  if(qs.length){const q0=qParts(qs[0]),dim=q0[1],f=Calc.UN[q0[2]].f;
+    const same=qs.every(x=>qParts(x)[1]===dim)&&(dim!=='money'||Calc.hasFX()||qs.every(x=>qParts(x)[2]===q0[2]));
+    if(same&&dim!=='temp'&&(!durs.length||dim==='time'))return{val:{v:qs.reduce((p,x)=>p+x.v,0)+durs.reduce((p,x)=>p+x.v,0)+nums.reduce((p,x)=>p+x.v*f,0),u:qs[0].u},k:qs.length+durs.length+nums.length}}
   if(durs.length&&!nums.length)return{val:{v:durs.reduce((p,x)=>p+x.v,0),u:'dur',st:durs.every(x=>x.st==='days')?'days':durs.every(x=>x.st==='dhm'||x.st==='days')?'dhm':'hm'},k:durs.length};
   return{val:nums.reduce((p,x)=>p+x.v,0),k:nums.length};
 }
@@ -5170,19 +5205,23 @@ function paintCalc(){
   if(isNotes()){paintNotes();return}
   calcHl.innerHTML=lines.map((l,i)=>'<div class="cl">'+(l?hlLine(l,warn[i]):'')+'</div>').join('');
   /* a run of plain amounts one under the other keeps a running total, like a till roll: each line shows the total so
-     far, and the last line shows the total in orange. A blank line, a heading or a label ends the run */
-  const runAt=i=>{const m=meta[i];if(!m||!m.id)return null;const n=node(m.id),e=EV.get(m.id);if(!n||!e||e.v==null||e.u||e.show||e.kind||WALKIDS.has(n.id))return null;
+     far, and the last line shows the total in orange. A blank line, a heading, a label or a new sum ends the run */
+  const runAt=i=>{const m=meta[i];if(!m||!m.id)return null;const n=node(m.id),e=EV.get(m.id);if(!n||!e||e.v==null||(e.u&&!(qParts(e)&&qParts(e)[1]==='money'))||e.show||e.kind||WALKIDS.has(n.id))return null;
     const t=(n.text||'').trim();if(!t||ASSIGN.test(t)||Calc.labelAt(t)>=0||n.children.length||!Calc.looks(t,VARS)||t.startsWith('//')||t[0]===';')return null;
     return{e,w:lineW(lines[i])}};
   const run={};
   for(let i=0;i<lines.length;){
     const a=runAt(i);if(!a){i++;continue}
-    let j=i,tot=0,cur=null,mixed=false;const seq=[];
-    while(j<lines.length){const b=runAt(j);if(!b||b.w!==a.w)break;tot+=b.e.v;if(b.e.cur){if(cur&&cur!==b.e.cur)mixed=true;cur=b.e.cur}seq.push([j,tot]);j++}
-    if(seq.length>1)seq.forEach(([k,v],x)=>run[k]={v,cur:mixed?null:cur,last:x===seq.length-1});
+    let j=i,cur=null,mixed=false,mu=null;const seq=[],vals=[];
+    /* after the first line, only plain amounts (25, -7, R250) carry on the run; a new sum (2 ** 10) stands on its own */
+    while(j<lines.length){const b=runAt(j);if(!b||b.w!==a.w)break;if(j>i&&!/^\s*[-+−]?\s*[R$€£¥]?\s*\d[\d,]*(?:\.\d+)?\s*(?:k|K|mil|bn)?\s*$/.test(lines[j]))break;vals.push(b.e);if(qParts(b.e)&&!mu)mu=b.e.u;if(b.e.cur){if(cur&&cur!==b.e.cur)mixed=true;cur=b.e.cur}seq.push(j);j++}
+    /* amounts in a currency: plain numbers in the run count in that currency */
+    const f=mu?Calc.UN[qParts({u:mu})[2]].f:1;let tot=0;
+    seq.forEach((k,x)=>{const e=vals[x];tot+=qParts(e)?e.v:e.v*f;seq[x]=[k,tot]});
+    if(seq.length>1)seq.forEach(([k,v],x)=>run[k]={v,u:mu,cur:mixed?null:cur,last:x===seq.length-1});
     i=j;
   }
-  const chips=lines.map((l,i)=>{const m=meta[i];if(run[i]){const r=run[i],x={v:r.v,cur:r.cur};
+  const chips=lines.map((l,i)=>{const m=meta[i];if(run[i]){const r=run[i],x=r.u?{v:r.v,u:r.u}:{v:r.v,cur:r.cur};
       return'<button type="button" class="res'+(r.last?'':' soft')+'" data-raw="'+esc(rawVal(x))+'" title="'+(r.last?'Total of the amounts above':'Running total')+'">'+esc(fmtVal(x))+'</button>'}
     return m&&m.id?calcChip(node(m.id),EV.get(m.id)):''});
   /* the results column is as wide as its widest answer (within reason) */
@@ -5539,6 +5578,16 @@ function themeLabel(){const dark=document.documentElement.getAttribute('data-tl-
   const b=$('themeTop');b.title=b.ariaLabel=dark?'Light mode':'Dark mode';b.setAttribute('aria-label',b.title);return dark}
 $('themeTop').addEventListener('click',()=>{const t=themeLabel()?'light':'dark';try{localStorage.setItem(THEMEKEY,t)}catch(e){}applyTheme(t);themeLabel()});
 themeLabel();
+/* the day's exchange rates for currency conversions (European Central Bank rates, via frankfurter.dev), kept for 12 hours */
+(function(){
+  const K='tallyline.v2.fx';let c=null;try{c=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  if(c&&c.rates)Calc.setFX(c.rates);
+  if(c&&Date.now()-c.t<12*3600e3)return;
+  const urls=['https://api.frankfurter.dev/v1/latest','https://api.frankfurter.app/latest'];
+  (async()=>{for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();
+    if(j&&j.rates){Calc.setFX(j.rates);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),date:j.date,rates:j.rates}))}catch(e){}
+      if(viewOf(cur())==='calc'&&!calcView.hidden)paintCalc();else refreshResults();return}}catch(e){}}})();
+})();
 
 load();loadCfg();v2Welcome();render();saveNow();if(fromV1)setTimeout(()=>toast('Your Tallyline v1 notes were copied into v2'),600);if(gh.cfg)sync();
 })();
