@@ -1101,7 +1101,7 @@ const Calc=(()=>{
         /* a unit straight after a number belongs to it; "in/to/as" before a unit converts */
         if(UN[x]&&!UN[x].noAttach&&prev&&prev.t==='n'&&!prev.u&&!/^\s*\(/.test(s.slice(i))){
           const un=UN[x];
-          if(un.d==='time'&&un.f<43829){prev.u='dur';prev.st=un.f>=1440?'days':'hm';prev.v=prev.v*un.f}
+          if(un.d==='time'&&un.f<43829){prev.u='dur';prev.st=un.f>=1440?'days':'u:'+un.n;prev.v=prev.v*un.f}
           else{prev.u='q|'+un.d+'|'+un.n;prev.v=prev.v*un.f+(un.a||0)}
           continue;
         }
@@ -1147,9 +1147,10 @@ const Calc=(()=>{
     if(l.u==='date'&&r.u==='dur')return{v:l.v+sign*r.v/1440,u:'date',tm:l.tm||r.v%1440!==0};
     if(l.u==='date'&&r.u==='date'&&sign<0)return{v:Math.round((l.v-r.v)*1440),u:'dur',st:(l.tm||r.tm)?'dhm':'days'};
     if(plainV(l)&&r.u==='date'&&sign>0)return{v:r.v+l.v,u:'date',tm:r.tm};
-    if(l.u==='dur'&&r.u==='dur')return{v:l.v+sign*r.v,u:'dur',st:l.st===r.st?l.st:(l.st==='hm'||r.st==='hm'?'hm':'dhm')};
-    if(l.u==='dur'&&plainV(r))return{v:l.v+sign*r.v*(l.st==='days'?1440:60),u:'dur',st:l.st};
-    if(plainV(l)&&r.u==='dur')return{v:l.v*(r.st==='days'?1440:60)+sign*r.v,u:'dur',st:r.st};
+    const isU=s=>typeof s==='string'&&s.startsWith('u:'),stF=s=>s==='days'?1440:isU(s)?UN[s.slice(2)].f:60;
+    if(l.u==='dur'&&r.u==='dur')return{v:l.v+sign*r.v,u:'dur',st:l.st===r.st?l.st:isU(l.st)&&isU(r.st)?r.st:isU(l.st)?r.st:isU(r.st)?l.st:(l.st==='hm'||r.st==='hm'?'hm':'dhm')};
+    if(l.u==='dur'&&plainV(r))return{v:l.v+sign*r.v*stF(l.st),u:'dur',st:l.st};
+    if(plainV(l)&&r.u==='dur')return{v:l.v*stF(r.st)+sign*r.v,u:'dur',st:r.st};
     throw 0;
   }
   function parse(T){
@@ -1304,6 +1305,7 @@ function fmtDate(v,tm){
   return d.getUTCFullYear()+'.'+pad2(d.getUTCMonth()+1)+'.'+pad2(d.getUTCDate())+(tm?' '+pad2(d.getUTCHours())+':'+pad2(d.getUTCMinutes()):'');
 }
 function fmtDur(min,st){
+  if(typeof st==='string'&&st.startsWith('u:')){const u=st.slice(2),n=min/Calc.UN[u].f;return(n<0?'−':'')+fmt(Math.round(Math.abs(n)*100)/100)+' '+u}
   const neg=min<0,m=Math.round(Math.abs(min));let out;
   if(st==='days'){const d=Math.round(m/1440*100)/100;out=fmt(d)+(d===1?' day':' days')}
   else if(st==='dhm'){const d=Math.floor(m/1440),r=m%1440;out=(d?d+(d===1?' day ':' days '):'')+Math.floor(r/60)+':'+pad2(r%60)}
@@ -1317,7 +1319,7 @@ const fmtQ=(x,q)=>{const un=Calc.UN[q[2]],n=(x.v-(un.a||0))/un.f;if(!isFinite(n)
   if(q[1]==='money'){const sy=Calc.SYM_OF[q[2]],s=fmt(Math.abs(Math.round(n*100)/100));return(n<0?'−':'')+(sy?sy+s:s+' '+q[2])}
   return fmt(r)+(q[2].startsWith('°')?'':' ')+q[2]};
 const fmtVal=x=>{const q=qParts(x);if(q)return fmtQ(x,q);if(x.cur&&!x.u&&!q){const s=fmt(Math.abs(x.v));return(x.v<0?'−':'')+x.cur+s}return q?fmt(x.v/Calc.UN[q[2]].f)+' '+q[2]:x.u==='date'?fmtDate(x.v,x.tm):x.u==='dur'?fmtDur(x.v,x.st):fmt(x.v)};
-const rawVal=x=>{const q=qParts(x);return q?rawNum(Math.round((x.v-(Calc.UN[q[2]].a||0))/Calc.UN[q[2]].f*100)/100):x.u?fmtVal(x).replace('−','-'):rawNum(x.v)};
+const rawVal=x=>{const q=qParts(x);if(x.u==='dur'&&typeof x.st==='string'&&x.st.startsWith('u:'))return rawNum(Math.round(x.v/Calc.UN[x.st.slice(2)].f*100)/100);return q?rawNum(Math.round((x.v-(Calc.UN[q[2]].a||0))/Calc.UN[q[2]].f*100)/100):x.u?fmtVal(x).replace('−','-'):rawNum(x.v)};
 
 /* ---------- Storage ---------- */
 let store,storageOK=true,saveT=null;
@@ -1753,7 +1755,7 @@ function sumOf(list){
   if(qs.length){const q0=qParts(qs[0]),dim=q0[1],f=Calc.UN[q0[2]].f;
     const same=qs.every(x=>qParts(x)[1]===dim)&&(dim!=='money'||Calc.hasFX()||qs.every(x=>qParts(x)[2]===q0[2]));
     if(same&&dim!=='temp'&&(!durs.length||dim==='time'))return{val:{v:qs.reduce((p,x)=>p+x.v,0)+durs.reduce((p,x)=>p+x.v,0)+nums.reduce((p,x)=>p+x.v*f,0),u:qs[0].u},k:qs.length+durs.length+nums.length}}
-  if(durs.length&&!nums.length)return{val:{v:durs.reduce((p,x)=>p+x.v,0),u:'dur',st:durs.every(x=>x.st==='days')?'days':durs.every(x=>x.st==='dhm'||x.st==='days')?'dhm':'hm'},k:durs.length};
+  if(durs.length&&!nums.length)return{val:{v:durs.reduce((p,x)=>p+x.v,0),u:'dur',st:durs.every(x=>x.st===durs[0].st)?durs[0].st:durs.every(x=>typeof x.st==='string'&&x.st.startsWith('u:'))?durs[durs.length-1].st:durs.every(x=>x.st==='days')?'days':durs.every(x=>x.st==='dhm'||x.st==='days')?'dhm':'hm'},k:durs.length};
   return{val:nums.reduce((p,x)=>p+x.v,0),k:nums.length};
 }
 const asVal=x=>x.u?{v:x.v,u:x.u,tm:x.tm,st:x.st}:x.v;
