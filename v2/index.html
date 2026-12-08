@@ -1282,7 +1282,7 @@ function fmtDur(min,st){
 }
 /* show and copy a value of any kind: number, date or duration */
 const qParts=x=>typeof x.u==='string'&&x.u.startsWith('q|')?x.u.split('|'):null;
-const fmtVal=x=>{const q=qParts(x);return q?fmt(x.v/Calc.UN[q[2]].f)+' '+q[2]:x.u==='date'?fmtDate(x.v,x.tm):x.u==='dur'?fmtDur(x.v,x.st):fmt(x.v)};
+const fmtVal=x=>{const q=qParts(x);if(x.cur&&!x.u&&!q){const s=fmt(Math.abs(x.v));return(x.v<0?'−':'')+x.cur+s}return q?fmt(x.v/Calc.UN[q[2]].f)+' '+q[2]:x.u==='date'?fmtDate(x.v,x.tm):x.u==='dur'?fmtDur(x.v,x.st):fmt(x.v)};
 const rawVal=x=>{const q=qParts(x);return q?rawNum(x.v/Calc.UN[q[2]].f):x.u?fmtVal(x).replace('−','-'):rawNum(x.v)};
 
 /* ---------- Storage ---------- */
@@ -1917,7 +1917,27 @@ function countKids(c,explicit){
   }
   return n;
 }
-function evaluate(root){DMAP=new Map();
+function evaluate(root){evaluateCore(root);curPass(root)}
+/* which currency each answer is in: a symbol in front of a number on the line, a variable that was set in that
+   currency, or (for a heading) the one currency its lines share */
+const CUR_RE=/(?:^|[^\w])([R$€£])\s?(?=\d)/;
+function curPass(root){
+  const CURV={};
+  const ownCur=t=>{const s=plain(t).replace(/\/\/.*$/,'');const m=s.match(CUR_RE);if(m)return m[1];
+    for(const id of s.match(/[A-Za-z_]\w*/g)||[])if(CURV[id])return CURV[id];return null};
+  (function w(n){
+    n.children.forEach(c=>{
+      w(c);
+      const e=EV.get(c.id);if(!e||e.v==null||e.u)return;
+      let cur=ownCur(c.text);
+      if(!cur&&c.children.length){const s=new Set();c.children.forEach(k=>{const x=EV.get(k.id);if(x&&x.v!=null&&x.cur)s.add(x.cur)});if(s.size===1)cur=[...s][0]}
+      if(cur)e.cur=cur;
+      const t=c.text.trim(),nm=t.match(/^\s*([A-Za-z_]\w*)\s*(?:=(?!=)|\s:(?=\s*\S)|=:?\s*$|:=\s*$|\{\s*$)/);
+      if(nm&&cur)CURV[nm[1]]=cur;
+    });
+  })(root);
+}
+function evaluateCore(root){DMAP=new Map();
   WHO=null;
   WALKIDS=new Set();(function w(n,on){n.children.forEach(c=>{if(on)WALKIDS.add(c.id);w(c,on||isWalk(c.text))})})(root,false);
   EV=new Map();const scope={};VARS=scope;
@@ -5149,7 +5169,22 @@ function paintCalc(){
   });
   if(isNotes()){paintNotes();return}
   calcHl.innerHTML=lines.map((l,i)=>'<div class="cl">'+(l?hlLine(l,warn[i]):'')+'</div>').join('');
-  const chips=lines.map((l,i)=>{const m=meta[i];return m&&m.id?calcChip(node(m.id),EV.get(m.id)):''});
+  /* a run of plain amounts one under the other keeps a running total, like a till roll: each line shows the total so
+     far, and the last line shows the total in orange. A blank line, a heading or a label ends the run */
+  const runAt=i=>{const m=meta[i];if(!m||!m.id)return null;const n=node(m.id),e=EV.get(m.id);if(!n||!e||e.v==null||e.u||e.show||e.kind||WALKIDS.has(n.id))return null;
+    const t=(n.text||'').trim();if(!t||ASSIGN.test(t)||Calc.labelAt(t)>=0||n.children.length||!Calc.looks(t,VARS)||t.startsWith('//')||t[0]===';')return null;
+    return{e,w:lineW(lines[i])}};
+  const run={};
+  for(let i=0;i<lines.length;){
+    const a=runAt(i);if(!a){i++;continue}
+    let j=i,tot=0,cur=null,mixed=false;const seq=[];
+    while(j<lines.length){const b=runAt(j);if(!b||b.w!==a.w)break;tot+=b.e.v;if(b.e.cur){if(cur&&cur!==b.e.cur)mixed=true;cur=b.e.cur}seq.push([j,tot]);j++}
+    if(seq.length>1)seq.forEach(([k,v],x)=>run[k]={v,cur:mixed?null:cur,last:x===seq.length-1});
+    i=j;
+  }
+  const chips=lines.map((l,i)=>{const m=meta[i];if(run[i]){const r=run[i],x={v:r.v,cur:r.cur};
+      return'<button type="button" class="res'+(r.last?'':' soft')+'" data-raw="'+esc(rawVal(x))+'" title="'+(r.last?'Total of the amounts above':'Running total')+'">'+esc(fmtVal(x))+'</button>'}
+    return m&&m.id?calcChip(node(m.id),EV.get(m.id)):''});
   /* the results column is as wide as its widest answer (within reason) */
   let wide=0;chips.forEach(c=>{if(!c)return;const txt=c.replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').trim();wide=Math.max(wide,txt.length*7.7+(c.includes('class="cnt"')&&c.includes('class="res')?24:16))});
   const box=calcView.clientWidth||600;
