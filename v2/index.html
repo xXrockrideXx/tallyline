@@ -641,6 +641,9 @@ body.notesmode .list .node>.row{margin-left:-24px}
 /* typed names after > : the name in blue, no @ */
 .tag.pname{color:var(--accent);background:none;padding:0;font-style:normal;font-weight:500}
 .cimp .tag.pname{font-style:normal}
+/* several machines on one line: the fault reads the same on every row */
+.mgrid .mrep{color:inherit}
+.node.done>.row .mgrid .mrep{color:var(--faint)}
 </style>
 </head>
 <body>
@@ -2333,7 +2336,17 @@ function markCallsCore(only){
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
     const x=CALLS.get(t.dataset.id);if(!x)return;
     /* a walkabout line keeps its look, with who has it added at the end */
-    if(WALKIDS.has(x.n.id)&&walkParseN(x.n)){const f=t.querySelector('.mgrid')?t.querySelector('.mgrid').children[1]:null;if(f&&!f.querySelector('.cwho'))f.insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+'"> › '+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span>');return}
+    if(WALKIDS.has(x.n.id)&&walkParseN(x.n)){
+      const g=t.querySelector('.mgrid');if(!g||g.querySelector('.cwho'))return;
+      const who=w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>';
+      const cells=[...g.children];
+      for(let i=0;i+1<cells.length;i+=2){
+        const m=cells[i].textContent.trim();
+        /* split by area: each machine shows the person who covers it */
+        let ppl=x.people;if(x.p.by){const own=Object.keys(x.p.by).filter(k=>x.p.by[k].includes(m));if(own.length)ppl=x.people.filter(w=>own.includes(w.toLowerCase()))}
+        cells[i+1].insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+'"> › '+ppl.map(who).join(x.implied?' / ':', ')+'</span>');
+      }
+      return}
     const p=x.p;
     if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+mchCls(p.code,p.table,x.n)+'">'+esc(p.code)+'</span>':'')+
