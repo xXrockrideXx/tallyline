@@ -866,7 +866,7 @@ body.notesmode .list .node>.row{margin-left:-24px}
     </dl>
     <h3>Walkabout</h3>
     <dl class="keys">
-      <dt>Fault blocks</dt><dd><code>Offline iView [</code>, then machine numbers, then <code>]</code>: every machine in between gets that fault. A <code>{ }</code> block adds its lines up, inside a $ list too (an older <code>{ }</code> block with machines in it still works as a fault block). Lines inside a $ list have a blue edge</dd>
+      <dt>Fault blocks</dt><dd><code>Offline iView [</code>, then machine numbers, then <code>]</code>: every machine in between gets that fault. On one line: <code>Offline iView [13307, 20805, 84003]</code>. A <code>{ }</code> block adds its lines up, inside a $ list too (an older <code>{ }</code> block with machines in it still works as a fault block). Lines inside a $ list have a blue edge</dd>
       <dt>$Slots</dt><dd>a heading starting with $ and a word. Under it, each line is machine numbers and the fault: <code>10101 No sound</code>, <code>20201,3,5 Button faulty</code> (20201, 20203 and 20205), <code>30101-4 Lamp out</code> (30101 to 30104), <code>203 Lamp out</code> (the whole bank), <code>203*10 Lamp out</code> (10 machines, 20301 to 20310). Tables work the same: <code>BAC5 Service</code>, <code>BJ3,5 Shuffler faulty</code> (BJ3 and BJ5), <code>AR1-3 Chipper mixing</code>. Or put the fault first and its machines in braces: <code>BV door open {10101,20503,40602,3,90701-4}</code>, or over several lines: <code>CR faulty {</code>, then one line per machine, then a line with just <code>}</code>. The heading counts the machines, and ticked-off lines count as fixed. ⋯ → Copy $Slots (or whatever the list is called) gives one row per machine for Excel</dd>
     </dl>
     <h3>Calls</h3>
@@ -1797,7 +1797,7 @@ function walkBrace(list){
 function walkParse(t){
   /* a time in front (18:00 BJ2 shuffler) is for your notes: it is left out of the walkabout, its copy and PDF */
   t=(t||'').replace(/^\s*\d{1,2}:\d{2}\s+/,'');
-  const br=(t||'').match(/^\s*(.*?)\s*\{([^{}]*)\}\s*$/);
+  const br=(t||'').match(/^\s*(.*?)\s*\{([^{}]*)\}\s*$/)||(t||'').match(/^\s*(.*?)\s*(?<!\[)\[([^\[\]]*)\](?!\])\s*$/);
   if(br&&!/^\s*\$/.test(t)){const ms=walkBrace(br[2]);if(ms.length)return{machines:ms,fault:br[1].trim(),table:ms.every(x=>/^[A-Z]/.test(x))}}
   /* named tables with a hyphen: Stadium-BAC Shuffler faulty, Stadium-BJ2 Not reading cards */
   const nm=(t||'').match(/^\s*([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*-[A-Z]{2,}[0-9]*)(?=\s|$)(?:\s+(.*))?$/);
@@ -2285,7 +2285,14 @@ function callIndexCore(){
             let who=impl;
             /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
             if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
-            if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
+            const ib=!q&&WALKIDS.has(c.id)?walkParse(c.text):null;
+            if(ib&&ib.machines.length>1&&ib.fault){
+              /* each person gets the machines in their own areas */
+              let cov=[];const by={};ib.machines.forEach(m=>{if(/^\d/.test(m)){const area=String(+m[0]);staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who).forEach(w=>{cov.push(w);(by[w.toLowerCase()]=by[w.toLowerCase()]||[]).push(m)})}});
+              cov=[...new Set(cov)];const ww=cov.length?cov:who;
+              if(ww&&ww.length)out.set(c.id,{n:c,p:{time:(t.match(/^\s*(\d{1,2}:\d{2})\s/)||[])[1]||'',code:ib.machines.join(', '),by:cov.length?by:null,table:!!ib.table,fault:ib.fault},people:ww,implied:true,h});
+            }
+            else if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
             else if(who&&r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:who,implied:true,h})}
         }
       }
@@ -2327,7 +2334,8 @@ function markCallsCore(only){
     if(open){
       const l=document.createElement('div');l.className='callist';
       mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
-      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
+      const mineKeys=dp.people.map(personName).map(s=>s.toLowerCase()),codeFor=x=>{if(x.p.by){const c=mineKeys.map(k=>x.p.by[k]).find(Boolean);if(c)return c.join(', ')}return x.p.code};
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(codeFor(x))+'</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
       nd.querySelector(':scope>.row').after(l);
     }
   });
