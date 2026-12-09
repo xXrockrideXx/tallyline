@@ -823,6 +823,9 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .texsrc .tf{color:var(--tot)}
 .texsrc .mh{font-weight:700}
 @media (max-width:760px){.nphead .seg button{padding:6px 9px}}
+.ned .ans{color:var(--result);font-weight:600;padding:0 2px;margin-left:1px;border-radius:5px;background:color-mix(in srgb,var(--result) 12%,transparent);white-space:nowrap}
+.tp-body .ans{font-weight:400}
+.ned .ans.off{padding:0;margin:0}
 </style>
 </head>
 <body>
@@ -1093,7 +1096,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
       <dt><kbd>Esc</kbd></dt><dd>Stop editing, clear search</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>\</kbd></dt><dd>Hide or show the sidebar. When it's hidden, ☰ slides it in over the page</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>M</kbd></dt><dd>Switch between Outline and Calc view</dd>
-      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes: a separate notes app with its own notes, folders, pins and search. Rich text or simple plain-text notes, photos you can draw on, line numbers, and export to PDF, Markdown, LaTeX or plain text. Type # , ## , - , 1. or [] at the start of a line for a title, heading, list or checklist. Maths: $x^2$ inside a line, $$...$$ on a line of its own (tap a formula to change it). Ctrl+Alt+P shows the page as LaTeX sets it, the LaTeX, or the Markdown</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes: a separate notes app with its own notes, folders, pins and search. Rich text or simple plain-text notes, photos you can draw on, line numbers, and export to PDF, Markdown, LaTeX or plain text. Type # , ## , - , 1. or [] at the start of a line for a title, heading, list or checklist. Maths: $x^2$ inside a line, $$...$$ on a line of its own (tap a formula to change it). Ctrl+Alt+P shows the page as LaTeX sets it, the LaTeX, or the Markdown. Sums as you type: end a line with = (5+5=, R360 - 25%=, fuel + tyres=) and the answer appears; set variables with x = 20, and answers update when numbers above change</dd>
     </dl>
     <h3>Calc view (the switch at the top, or Ctrl+M)</h3>
     <dl class="keys">
@@ -5879,6 +5882,7 @@ function inlineMd(el){
     if(c.nodeType!==1)return;
     const t=c.tagName,inner=()=>inlineMd(c);
     if(c.classList.contains('math')){o+='$'+c.dataset.tex+'$';return}
+    if(c.classList.contains('ans')){o+=mdEsc(c.textContent);return}
     if(t==='BR'){if(c.nextSibling||c.previousSibling&&!(c.previousSibling.nodeType===1&&c.previousSibling.tagName==='BR'))o+='<br>';return}
     if(t==='B'||t==='STRONG'){const x=inner();o+=x.trim()?'**'+x+'**':x;return}
     if(t==='I'||t==='EM'){const x=inner();o+=x.trim()?'*'+x+'*':x;return}
@@ -5997,7 +6001,7 @@ function showNote(id,focus){
     const plain=n.type==='plain';
     ned.hidden=plain;nPlain.hidden=!plain;$('nTools').hidden=plain;
     if(plain){nPlain.value=n.md||'';nPlain.readOnly=!!n.deleted;ned.innerHTML=''}
-    else{ned.innerHTML=mdToEditor(n.md);hydrateNote();markBlank();renderMath(ned)}
+    else{ned.innerHTML=mdToEditor(n.md);hydrateNote();markBlank();renderMath(ned);try{markAnswers()}catch(e){}}
     NA.lastBlk=null;
     ned.contentEditable=n.deleted?'false':'true';
     $('nWrap').classList.toggle('lnum',!!n.lines);requestAnimationFrame(paintNums);
@@ -6082,7 +6086,7 @@ $('nTools').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 document.addEventListener('selectionchange',()=>{if(NA.open&&ned.contains(getSelection().anchorNode)){paintTools();mathLeave()}});
 ned.addEventListener('blur',()=>{if(NA.lastBlk&&NA.lastBlk.isConnected){mathifyBlock(NA.lastBlk)}NA.lastBlk=null});
 /* typing: Markdown shortcuts at the start of a line (# , ## , - , 1. , [] ), Tab to indent a list, a ticked line stays ticked */
-ned.addEventListener('input',e=>{if(e.data&&e.data.endsWith('$'))mathAtCaret();noteChanged()});
+ned.addEventListener('input',e=>{if(e.data&&e.data.endsWith('$'))mathAtCaret();if(e.data==='=')answerAtCaret();else if(ned.querySelector('.ans'))recalcAnswers();noteChanged()});
 ned.addEventListener('keydown',e=>{
   e.stopPropagation();
   if(e.key==='Tab'&&curLi()){e.preventDefault();document.execCommand(e.shiftKey?'outdent':'indent');
@@ -6260,7 +6264,7 @@ async function syncNotes(remote){
 /* ---- simple notes (plain text), line numbers ---- */
 const nPlain=$('notePlain'),nGut=$('nGut'),nMirror=$('nMirror');
 function growPlain(){nPlain.style.height='auto';nPlain.style.height=Math.max(nPlain.scrollHeight,200)+'px'}
-nPlain.addEventListener('input',()=>{growPlain();noteChanged()});
+nPlain.addEventListener('input',e=>{if(e.data==='=')plainAnswer();else plainRefresh();growPlain();noteChanged()});
 nPlain.addEventListener('keydown',e=>{
   if(e.key==='Tab'){e.preventDefault();document.execCommand('insertText',false,'\t')}
   e.stopPropagation();
@@ -6548,6 +6552,103 @@ function mdHl(src){
 document.addEventListener('keydown',e=>{if(NA.open&&(e.ctrlKey||e.metaKey)&&e.altKey&&e.code==='KeyP'){e.preventDefault();e.stopPropagation();if(NA.cur)setPreview(!store.notePrev)}},true);
 /* line numbers follow the text when the editor changes width (preview opened, window resized, photos loaded) */
 try{new ResizeObserver(()=>{if(NA.open)paintNumsSoon()}).observe(ned);new ResizeObserver(()=>{if(NA.open)paintNumsSoon()}).observe(nPlain)}catch(e){}
+/* ---- answers as you type, like Apple Notes: 5+5= shows 10; x = 20 then x*3= uses it; R360 - 25%= gives R270 ---- */
+const ASG=/^\s*([A-Za-z_]\w*)\s*=(?!=)\s*\S/;
+/* a line with an answer may also set a variable: x = 5*4 = 20 */
+function nEvalL(expr,S){const own=ASG.test(expr);const r=nEval(expr,own?S:{scope:Object.assign({},S.scope),cur:S.cur,prev:S.prev});if(r)S.prev=r.v;return r}
+function nEval(expr,S){
+  if(!/\d|[A-Za-z_]\w*/.test(expr)||!/[\d)]|\b[A-Za-z_]\w*\b/.test(expr))return null;
+  let r;try{r=Calc.line(expr,S.scope,{sum:0,count:0,prev:S.prev})}catch(e){return null}
+  if(!r||r.k!=='val')return null;
+  if(!r.u){const m=expr.match(CUR_RE);let cur=m?m[1]:null;if(!cur)for(const id of expr.match(/[A-Za-z_]\w*/g)||[])if(S.cur[id]){cur=S.cur[id];break}if(cur)r.cur=cur}
+  if(r.name&&r.cur)S.cur[r.name]=r.cur;
+  return r;
+}
+/* the text of a line of its own (not the lists under it), without the answer */
+function ownText(el){let t='';el.childNodes.forEach(c=>{if(c.nodeType===3)t+=c.nodeValue;else if(c.nodeType===1&&!/^(UL|OL)$/.test(c.tagName)&&!c.classList.contains('ans')){t+=c.classList.contains('math')?' ':c.textContent}});return t.replace(/[​ ]/g,' ')}
+const ansLines=()=>[...ned.querySelectorAll(':scope>p,:scope>h1,:scope>h2,:scope>h3,:scope>div:not(.mathblk),li')];
+function ansSpan(txt){const s=document.createElement('span');s.className='ans';s.contentEditable='false';s.textContent=txt;s.title='Answer';return s}
+/* work out every answer again, top to bottom, so a changed number or variable updates the lines below */
+function recalcAnswers(){
+  const S={scope:{},cur:{},prev:null};let ch=false;
+  ansLines().forEach(el=>{
+    const a=el.querySelector(':scope>.ans');const t=ownText(el).trim();
+    if(a){
+      const lhs=t;
+      if(!/=\s*$/.test(lhs)){a.remove();ch=true;return}
+      const r=nEvalL(lhs.replace(/=\s*$/,''),S);
+      /* half-typed (5+ =): keep the place, show nothing until it works out again */
+      if(!r){if(a.textContent){a.textContent='';ch=true}a.classList.add('off');return}
+      a.classList.remove('off');
+      const f=fmtVal(r);if(a.textContent!==f){a.textContent=f;ch=true}S.prev=r.v;return;
+    }
+    if(ASG.test(t)&&!/=\s*$/.test(t)){const r=nEval(t,S);if(r)S.prev=r.v}
+  });
+  return ch;
+}
+/* the = just typed: show the answer straight after it */
+function answerAtCaret(){
+  const sel=getSelection();if(!sel.rangeCount||!sel.isCollapsed)return false;
+  const an=sel.anchorNode,ao=sel.anchorOffset;if(!an||an.nodeType!==3||!ned.contains(an))return false;
+  let el=an.parentNode;while(el&&el!==ned&&!(el.tagName==='LI'||el.parentNode===ned))el=el.parentNode;
+  if(!el||el===ned||el.querySelector(':scope>.ans')||el.classList.contains('mathblk'))return false;
+  /* only at the end of the line */
+  const r0=document.createRange();r0.setStart(an,ao);r0.setEndAfter(el.lastChild);if(r0.toString().replace(/[​\s]/g,''))return false;
+  const t=ownText(el).trim();if(!/=$/.test(t)||/[=<>!]=$/.test(t))return false;
+  /* variables and currencies from the lines above */
+  const S={scope:{},cur:{},prev:null};
+  for(const x of ansLines()){if(x===el)break;const tt=ownText(x).trim(),a=x.querySelector(':scope>.ans');
+    if(a){const r=nEvalL(tt.replace(/=\s*$/,''),S);if(r)S.prev=r.v}
+    else if(ASG.test(tt)&&!/=\s*$/.test(tt)){const r=nEval(tt,S);if(r)S.prev=r.v}}
+  const r=nEvalL(t.slice(0,-1),S);if(!r)return false;
+  const sp=ansSpan(fmtVal(r)),after=document.createTextNode('​');
+  const rng=document.createRange();rng.setStart(an,ao);rng.collapse(true);rng.insertNode(after);rng.insertNode(sp);
+  const r2=document.createRange();r2.setStart(after,1);r2.collapse(true);sel.removeAllRanges();sel.addRange(r2);
+  return true;
+}
+/* answers saved in the text (5+5=10) come back as live answers when a note opens */
+function markAnswers(){
+  const S={scope:{},cur:{},prev:null};
+  ansLines().forEach(el=>{
+    const t=ownText(el);const m=t.match(/^(.*[^=<>!])=\s*([^=]+?)\s*$/);
+    if(m&&!(ASG.test(t)&&(t.match(/=/g)||[]).length===1)){
+      const r=nEvalL(m[1],S);
+      if(r&&fmtVal(r)===m[2]){
+        /* split the answer off the last text node */
+        let last=el.lastChild;while(last&&(last.nodeType!==3||!last.nodeValue.trim())&&!(last.nodeType===1&&/^(UL|OL)$/.test(last.tagName)))last=last.previousSibling;
+        if(last&&last.nodeType===1){last=last.previousSibling;while(last&&last.nodeType!==3)last=last.previousSibling}
+        if(last&&last.nodeType===3){const i=last.nodeValue.lastIndexOf(m[2]);if(i>=0&&!last.nodeValue.slice(i+m[2].length).trim()){const tail=last.splitText(i);tail.replaceWith(ansSpan(m[2]))}}
+        S.prev=r.v;return;
+      }
+    }
+    if(ASG.test(t)&&!/=\s*$/.test(t)){const r=nEval(t,S);if(r)S.prev=r.v}
+  });
+}
+/* simple notes: the answer goes in as text after the = */
+function plainAnswer(){
+  const v=nPlain.value,p=nPlain.selectionStart;if(p!==nPlain.selectionEnd)return;
+  const ls=v.slice(0,p).split('\n'),cur=ls[ls.length-1],rest=v.slice(p),eol=rest.indexOf('\n');
+  if((eol<0?rest:rest.slice(0,eol)).trim()||!/=$/.test(cur.trim())||/[=<>!]=$/.test(cur.trim()))return;
+  const S={scope:{},cur:{},prev:null};
+  ls.slice(0,-1).forEach(l=>{const m=l.match(/^(.*[^=<>!])=\s*([^=]+?)\s*$/);
+    if(m&&!(ASG.test(l)&&(l.match(/=/g)||[]).length===1))nEvalL(m[1],S);
+    else if(ASG.test(l)){const r=nEval(l,S);if(r)S.prev=r.v}});
+  const r=nEvalL(cur.trim().slice(0,-1),S);if(!r)return;
+  const f=fmtVal(r);nPlain.setRangeText(f,p,p,'end');NA.pAns={start:p,ans:f,lhs:cur};growPlain();
+}
+/* simple notes: change the sum on that line and its answer follows */
+function plainRefresh(){
+  const A=NA.pAns;if(!A)return;const v=nPlain.value,p=nPlain.selectionStart;
+  const ls=v.split('\n');let i=v.slice(0,p).split('\n').length-1;const l=ls[i];
+  const m=l&&l.match(/^(.*[^=<>!]=)\s*([^=]*)$/);
+  if(!m||m[2].trim()!==A.ans){if(!l||l.indexOf('=')<0)NA.pAns=null;return}
+  const S={scope:{},cur:{},prev:null};
+  ls.slice(0,i).forEach(x=>{const mm=x.match(/^(.*[^=<>!])=\s*([^=]+?)\s*$/);if(mm&&!(ASG.test(x)&&(x.match(/=/g)||[]).length===1))nEvalL(mm[1],S);else if(ASG.test(x))nEval(x,S)});
+  const r=nEvalL(m[1].slice(0,-1),S);if(!r)return;
+  const f=fmtVal(r);if(f===A.ans)return;
+  const ls0=ls.slice(0,i).join('\n').length+(i?1:0),st=ls0+m[1].length+(m[2].length-m[2].trimStart().length);
+  nPlain.setRangeText(f,st,st+A.ans.length,'preserve');A.ans=f;
+}
 
 load();loadCfg();v2Welcome();render();notesInit();saveNow();if(fromV1)setTimeout(()=>toast('Your Tallyline v1 notes were copied into v2'),600);if(gh.cfg)sync();
 })();
