@@ -763,6 +763,63 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .nprint .pln{position:absolute;width:2.4em;text-align:right;font:9pt ui-monospace,Menlo,Consolas,monospace;color:#888;font-weight:400;font-style:normal;text-decoration:none;letter-spacing:0}
 .nprint .ned.pl>*,.nprint .ned.pl li{position:relative}
 .nprint .ned.pl ul.check>li .pln{z-index:1}
+/* maths */
+.ned .math{cursor:pointer;border-radius:4px;padding:0 1px}
+.ned .math:hover,.ned .mathblk:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.ned .mathblk{cursor:pointer;margin:.5em 0;padding:4px 0;border-radius:8px;text-align:center;overflow-x:auto;overflow-y:hidden}
+.math.raw,.mathblk.raw{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--var)}
+.mathblk.raw{display:block}
+.ned .katex{font-size:1.08em}
+.ned .mathblk .katex-display{margin:0}
+/* the preview beside the note */
+.nbody{flex:1;min-height:0;display:flex}
+.nbody>.nscroll{flex:1;min-width:0}
+.nprev{flex:0 0 min(48%,640px);display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.nphead{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.nphead .spacer{flex:1}
+.nphead .seg button{color:var(--muted)}
+.npscroll{flex:1;overflow:auto;padding:18px;overscroll-behavior:contain}
+.texpage{position:relative;background:#fff;color:#111;max-width:560px;margin:0 auto;padding:52px 54px 64px;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 30px rgba(0,0,0,.25);font:15px/1.45 "Latin Modern Roman","CMU Serif","Computer Modern Serif","Charter","Georgia",serif;min-height:60vh;box-sizing:border-box;hyphens:auto}
+.texpage[hidden]{display:none}
+.tp-title{text-align:center;font-size:23px;line-height:1.25;margin-bottom:10px}
+.tp-date{text-align:center;font-size:15px;margin-bottom:26px}
+.tp-body p{margin:0 0 7px;text-align:justify}
+.tp-body h1{font-size:19px;font-weight:700;margin:18px 0 8px}
+.tp-body h2,.tp-body h3{font-size:16.5px;font-weight:700;margin:16px 0 6px}
+.tp-body ul,.tp-body ol{margin:4px 0 8px;padding-left:28px}
+.tp-body li{margin:2px 0}
+.tp-body ul.check{list-style:none}
+.tp-body ul.check>li{position:relative}
+.tp-body ul.check>li::before{content:"\2610";position:absolute;left:-22px;top:-1px;font-size:16px;font-family:"DejaVu Sans","Segoe UI Symbol",sans-serif}
+.tp-body ul.check>li.done::before{content:"\2612"}
+.tp-body figure{margin:14px 0;text-align:center}
+.tp-body figure img{max-width:80%;max-height:320px}
+.tp-body figcaption{font-size:13.5px;margin-top:6px}
+.tp-body blockquote{margin:8px 24px;font-style:normal}
+.tp-body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.tp-body a{color:#111}
+.tp-body .mathblk{margin:10px 0;text-align:center;overflow-x:auto}
+.tp-body hr{border:0;border-top:.6px solid #111;margin:12px 0}
+.tp-verb{font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;margin:0;counter-reset:pl}
+.tp-verb span{display:block}
+.tp-verb.pl span{counter-increment:pl;position:relative}
+.tp-verb.pl span::before{content:counter(pl);position:absolute;left:-36px;width:24px;text-align:right;color:#888;font-size:10px}
+.texpage .pln{position:absolute;width:24px;text-align:right;font:10px "Latin Modern Roman",Georgia,serif;color:#777;font-weight:400;font-style:normal;top:.35em}
+.texpage.ln .tp-body>*,.texpage.ln .tp-body li{position:relative}
+.texsrc{margin:0;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.texsrc .tk{color:var(--accent)}
+.texsrc .tb{color:var(--faint)}
+.texsrc .tm{color:var(--result)}
+.texsrc .tc{color:var(--faint);font-style:italic}
+#nPrevBtn[aria-pressed="true"]{color:var(--accent)}
+@media (min-width:761px) and (max-width:1279px){.napp.pv{grid-template-columns:minmax(0,1fr)}.napp.pv .nlist{display:none}}
+@media (max-width:760px){
+  .napp.pv .nbody>.nscroll,.napp.pv .ntools{display:none}
+  .nprev{flex:1 1 auto;border-left:0}
+  .npscroll{padding:10px}
+  .texpage{padding:32px 26px 44px;font-size:14px}
+}
+@media print{.nprev{display:none!important}}
 </style>
 </head>
 <body>
@@ -878,6 +935,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
         <span class="spacer"></span>
         <select id="nMove" aria-label="Move to folder" title="Move to folder"></select>
         <button class="btn iconbtn" id="nPin" type="button" aria-pressed="false" title="Pin to the top" aria-label="Pin to the top"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.75h4M7 1.75v4.5L4.5 9.25h7L9 6.25v-4.5M8 9.25v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="btn iconbtn" id="nPrevBtn" type="button" aria-pressed="false" title="Preview the page and the LaTeX (Ctrl+Alt+P)" aria-label="Preview"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5v11" stroke="currentColor" stroke-width="1.4"/><path d="M3.75 5.5h2.5M3.75 8h2.5M10 5.5h2.25M10 8h2.25M10 10.5h1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
         <button class="btn iconbtn" id="nMore" type="button" title="Note options and export" aria-label="Note options and export" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg></button>
         <div class="pop nmenu" id="nMenu" hidden>
           <button class="mi" id="nPlainBtn" type="button" aria-pressed="false">Simple note (plain text)</button>
@@ -906,8 +964,10 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
         <button type="button" data-f="ul" title="Bulleted list" aria-label="Bulleted list"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="4" r="1.3" fill="currentColor"/><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="3" cy="12" r="1.3" fill="currentColor"/><path d="M6.5 4h7.5M6.5 8h7.5M6.5 12h7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
         <button type="button" data-f="ol" title="Numbered list" aria-label="Numbered list"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><text x="1" y="6" font-size="5.5" font-family="sans-serif" fill="currentColor">1</text><text x="1" y="13" font-size="5.5" font-family="sans-serif" fill="currentColor">2</text><path d="M6.5 4.5h7.5M6.5 11.5h7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
         <span class="nsep"></span>
+        <button type="button" data-f="math" title="Maths: type $x^2$ in a line, or $$...$$ on a line of its own" aria-label="Maths"><span style="font:italic 600 15px/1 Georgia,serif">∑x</span></button>
         <button type="button" data-f="photo" title="Add photos" aria-label="Add photos"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="3" width="12.5" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="6.5" r="1.2" fill="currentColor"/><path d="m2.5 12 3.5-3.5 2.5 2.5 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
       </div>
+      <div class="nbody">
       <div class="nscroll" id="nScroll">
         <div class="nwrap" id="nWrap">
           <div class="ngut" id="nGut" aria-hidden="true"></div>
@@ -916,6 +976,16 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
           <div class="nmirror" id="nMirror" aria-hidden="true"></div>
         </div>
         <div class="nempty" id="nEmpty" hidden><p>No note selected</p><button class="btn" id="nEmptyNew" type="button">New note</button></div>
+      </div>
+      <aside class="nprev" id="nPrev" hidden aria-label="Preview">
+        <div class="nphead">
+          <div class="seg" role="group" aria-label="Preview"><button type="button" id="nPvPage" aria-pressed="true">Page</button><button type="button" id="nPvTex" aria-pressed="false">LaTeX</button></div>
+          <span class="spacer"></span>
+          <button class="btn" id="nPvCopy" type="button" hidden>Copy</button>
+          <button class="btn iconbtn" id="nPvClose" type="button" aria-label="Close the preview" title="Close the preview"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        </div>
+        <div class="npscroll" id="nPvScroll"><div class="texpage" id="nPvPageBox"></div><pre class="texsrc" id="nPvTexBox" hidden></pre></div>
+      </aside>
       </div>
       <div class="nprint" id="nPrint" aria-hidden="true"></div>
       <input id="nImgInput" type="file" accept="image/*" multiple hidden>
@@ -1020,7 +1090,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
       <dt><kbd>Esc</kbd></dt><dd>Stop editing, clear search</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>\</kbd></dt><dd>Hide or show the sidebar. When it's hidden, ☰ slides it in over the page</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>M</kbd></dt><dd>Switch between Outline and Calc view</dd>
-      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes: a separate notes app with its own notes, folders, pins and search. Rich text or simple plain-text notes, photos you can draw on, line numbers, and export to PDF, Markdown, LaTeX or plain text. Type # , ## , - , 1. or [] at the start of a line for a title, heading, list or checklist</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes: a separate notes app with its own notes, folders, pins and search. Rich text or simple plain-text notes, photos you can draw on, line numbers, and export to PDF, Markdown, LaTeX or plain text. Type # , ## , - , 1. or [] at the start of a line for a title, heading, list or checklist. Maths: $x^2$ inside a line, $$...$$ on a line of its own (tap a formula to change it). Ctrl+Alt+P shows the page as LaTeX sets it, or the LaTeX itself</dd>
     </dl>
     <h3>Calc view (the switch at the top, or Ctrl+M)</h3>
     <dl class="keys">
@@ -5798,9 +5868,14 @@ const mdEsc=s=>s.replace(/([\\*~`\[\]])/g,'\\$1');
 function inlineMd(el){
   let o='';
   el.childNodes.forEach(c=>{
-    if(c.nodeType===3){o+=mdEsc(c.nodeValue.replace(/ /g,' '));return}
+    if(c.nodeType===3){
+      /* $...$ still being typed counts as maths; everything else is plain text */
+      const t=c.nodeValue.replace(/\u00a0/g,' ').replace(/\u200b/g,'');let last=0;
+      for(const m of t.matchAll(new RegExp(IM.source,'g'))){const st=m.index+m[1].length;o+=mdEsc(t.slice(last,st))+'$'+m[2]+'$';last=m.index+m[0].length}
+      o+=mdEsc(t.slice(last));return}
     if(c.nodeType!==1)return;
     const t=c.tagName,inner=()=>inlineMd(c);
+    if(c.classList.contains('math')){o+='$'+c.dataset.tex+'$';return}
     if(t==='BR'){if(c.nextSibling||c.previousSibling&&!(c.previousSibling.nodeType===1&&c.previousSibling.tagName==='BR'))o+='<br>';return}
     if(t==='B'||t==='STRONG'){const x=inner();o+=x.trim()?'**'+x+'**':x;return}
     if(t==='I'||t==='EM'){const x=inner();o+=x.trim()?'*'+x+'*':x;return}
@@ -5837,6 +5912,8 @@ function editorToMd(root){
     else if(t==='FIGURE'){const im=c.querySelector('img[data-img]');if(im){const cap=(c.querySelector('figcaption')||{}).textContent||'';out.push('!['+cap.replace(/[\[\]\n]/g,' ').trim()+'](img:'+im.dataset.img+')')}}
     else if(t==='BLOCKQUOTE')out.push('> '+inlineMd(c));
     else if(t==='HR')out.push('---');
+    else if(c.classList.contains('mathblk'))out.push('$$'+c.dataset.tex+'$$');
+    else if(BM.test(c.textContent.replace(/\u200b/g,'').trim())&&!c.querySelector('img,.math'))out.push(c.textContent.replace(/\u200b/g,'').trim());
     else out.push(inlineMd(c));
   });
   while(out.length&&!out[out.length-1].trim())out.pop();
@@ -5844,6 +5921,7 @@ function editorToMd(root){
 }
 function inlineHtml(s){
   const keep=[];const hold=x=>{keep.push(x);return'\u0001'+(keep.length-1)+'\u0002'};
+  s=s.replace(IM,(m,pre,tex)=>pre+hold(mathHtml(tex,false)));
   s=s.replace(/\\([\\*~`\[\]])/g,(m,c)=>hold(esc(c)));
   s=s.replace(/`([^`]+)`/g,(m,x)=>hold('<code>'+esc(x)+'</code>'));
   s=esc(s).replace(/&lt;br&gt;/g,'<br>').replace(/&lt;u&gt;/g,'<u>').replace(/&lt;\/u&gt;/g,'</u>');
@@ -5868,6 +5946,7 @@ function mdToEditor(md){
     close(0);
     if((m=raw.match(/^(#{1,3})\s(.*)$/))){const h='h'+m[1].length;html.push('<'+h+'>'+(inlineHtml(m[2])||'<br>')+'</'+h+'>');continue}
     if((m=raw.match(/^!\[([^\]]*)\]\(img:([\w.-]+)\)\s*$/))){html.push(figHtml(m[2],m[1]));continue}
+    if((m=raw.trim().match(BM))){html.push(mathHtml(m[1],true));continue}
     if((m=raw.match(/^>\s?(.*)$/))){html.push('<blockquote>'+(inlineHtml(m[1])||'<br>')+'</blockquote>');continue}
     if(/^---\s*$/.test(raw)){html.push('<hr>');continue}
     html.push('<p>'+(inlineHtml(raw)||'<br>')+'</p>');
@@ -5915,7 +5994,8 @@ function showNote(id,focus){
     const plain=n.type==='plain';
     ned.hidden=plain;nPlain.hidden=!plain;$('nTools').hidden=plain;
     if(plain){nPlain.value=n.md||'';nPlain.readOnly=!!n.deleted;ned.innerHTML=''}
-    else{ned.innerHTML=mdToEditor(n.md);hydrateNote();markBlank()}
+    else{ned.innerHTML=mdToEditor(n.md);hydrateNote();markBlank();renderMath(ned)}
+    NA.lastBlk=null;
     ned.contentEditable=n.deleted?'false':'true';
     $('nWrap').classList.toggle('lnum',!!n.lines);requestAnimationFrame(paintNums);
     $('nDate').textContent=n.deleted?'Deleted · tap Restore':noteDate(n.updated);
@@ -5925,7 +6005,7 @@ function showNote(id,focus){
     else if(focus){ned.focus();const r=document.createRange();r.selectNodeContents(ned.lastChild||ned);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}
   }else $('nDate').textContent='';
   napp.classList.toggle('editing',!!n);
-  renderNoteList();
+  renderNoteList();paintPreview();
 }
 /* keep the editor's blocks flat: no lists or paragraphs inside a paragraph */
 const BLK=/^(UL|OL|P|H1|H2|H3|FIGURE|BLOCKQUOTE|DIV|HR)$/;
@@ -5947,7 +6027,7 @@ function flushNote(){
   const md=n.type==='plain'?nPlain.value.replace(/\s+$/,''):editorToMd(ned);if(md===n.md)return;
   n.md=md;n.updated=Date.now();save();
 }
-function noteChanged(){const n=noteById(NA.cur);if(!(n&&n.type==='plain')){nNorm();markBlank()}paintNumsSoon();clearTimeout(NA.saveT);NA.saveT=setTimeout(()=>{NA.saveT=1;flushNote();renderNoteList();$('nDate').textContent=noteDate(Date.now())},400)}
+function noteChanged(){previewSoon();const n=noteById(NA.cur);if(!(n&&n.type==='plain')){nNorm();markBlank()}paintNumsSoon();clearTimeout(NA.saveT);NA.saveT=setTimeout(()=>{NA.saveT=1;flushNote();renderNoteList();$('nDate').textContent=noteDate(Date.now())},400)}
 function newNote(){
   flushNote();
   const n={id:uid(),md:'',folder:NA.folder&&NA.folder!=='\u0000trash'?NA.folder:'',pinned:false,created:Date.now(),updated:Date.now()};
@@ -5975,6 +6055,11 @@ function nFmt(f){
     }
   }
   else if(f==='photo'){const i=$('nImgInput');i.value='';i.click();return}
+  else if(f==='math'){
+    const sel=getSelection(),t=sel.toString().replace(/\$/g,'');
+    if(t.trim()){document.execCommand('insertText',false,'$'+t.trim()+'$');mathAtCaret()}
+    else{document.execCommand('insertText',false,'$$');const r=sel.getRangeAt(0),nd=r.startContainer;if(nd.nodeType===3){r.setStart(nd,Math.max(0,r.startOffset-1));r.collapse(true);sel.removeAllRanges();sel.addRange(r)}toast('Type the maths, e.g. x^2 or \\frac{a}{b}')}
+    noteChanged();return}
   else document.execCommand(f);
   nNorm();noteChanged();paintTools();
 }
@@ -5991,9 +6076,10 @@ function paintTools(){
 }
 $('nTools').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('nTools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nFmt(b.dataset.f)});
-document.addEventListener('selectionchange',()=>{if(NA.open&&ned.contains(getSelection().anchorNode))paintTools()});
+document.addEventListener('selectionchange',()=>{if(NA.open&&ned.contains(getSelection().anchorNode)){paintTools();mathLeave()}});
+ned.addEventListener('blur',()=>{if(NA.lastBlk&&NA.lastBlk.isConnected){mathifyBlock(NA.lastBlk)}NA.lastBlk=null});
 /* typing: Markdown shortcuts at the start of a line (# , ## , - , 1. , [] ), Tab to indent a list, a ticked line stays ticked */
-ned.addEventListener('input',noteChanged);
+ned.addEventListener('input',e=>{if(e.data&&e.data.endsWith('$'))mathAtCaret();noteChanged()});
 ned.addEventListener('keydown',e=>{
   e.stopPropagation();
   if(e.key==='Tab'&&curLi()){e.preventDefault();document.execCommand(e.shiftKey?'outdent':'indent');
@@ -6019,6 +6105,8 @@ ned.addEventListener('keydown',e=>{
 ned.addEventListener('click',e=>{
   const li=e.target.closest&&e.target.closest('ul.check>li');
   if(li&&ned.contentEditable==='true'){const r=li.getBoundingClientRect();if(e.clientX-r.left<28){e.preventDefault();li.classList.toggle('done');noteChanged();return}}
+  const mx=e.target.closest&&e.target.closest('.math,.mathblk');
+  if(mx&&ned.contains(mx)&&ned.contentEditable==='true'){editMath(mx);return}
   const im=e.target.closest&&e.target.closest('figure img[data-img]');if(im)viewNoteImage(im);
 });
 ned.addEventListener('paste',e=>{
@@ -6249,7 +6337,8 @@ async function mdForExport(n){
 const texEsc=s=>s.replace(/\\/g,'\u0000').replace(/([#$%&_{}])/g,'\\$1').replace(/~/g,'\\textasciitilde{}').replace(/\^/g,'\\textasciicircum{}').replace(/\u0000/g,'\\textbackslash{}');
 function texInline(md){
   const keep=[];const hold=x=>{keep.push(x);return'\u0001'+(keep.length-1)+'\u0002'};
-  let s=md.replace(/\\([\\*~`\[\]])/g,(m,c)=>hold(texEsc(c)));
+  let s=md.replace(IM,(m,pre,tex)=>pre+hold('$'+tex+'$'));
+  s=s.replace(/\\([\\*~`\[\]])/g,(m,c)=>hold(texEsc(c)));
   s=s.replace(/`([^`]+)`/g,(m,x)=>hold('\\texttt{'+texEsc(x)+'}'));
   s=s.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g,(m,t,u)=>hold('\\href{'+u.replace(/([#%])/g,'\\$1')+'}{'+texEsc(t)+'}'));
   s=texEsc(s).replace(/<br>/g,'\\\\ ').replace(/<u>/g,'\\uline{').replace(/<\/u>/g,'}');
@@ -6257,7 +6346,7 @@ function texInline(md){
   return s.replace(/\u0001(\d+)\u0002/g,(m,i)=>keep[+i]);
 }
 function noteToTex(n){
-  const out=['\\documentclass[11pt]{article}','\\usepackage[utf8]{inputenc}','\\usepackage[T1]{fontenc}','\\usepackage[margin=2.2cm]{geometry}','\\usepackage{graphicx,hyperref,amssymb,enumitem}','\\usepackage[normalem]{ulem}','\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{6pt}'];
+  const out=['\\documentclass[11pt]{article}','\\usepackage[utf8]{inputenc}','\\usepackage[T1]{fontenc}','\\usepackage[margin=2.2cm]{geometry}','\\usepackage{amsmath,amssymb,graphicx,hyperref,enumitem}','\\usepackage[normalem]{ulem}','\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{6pt}'];
   if(n.lines)out.push('\\usepackage{lineno}');
   const title=noteTitle(n);
   out.push('\\title{'+texEsc(title)+'}','\\date{'+noteDate(n.updated)+'}','\\begin{document}','\\maketitle');
@@ -6278,6 +6367,7 @@ function noteToTex(n){
     }
     close(0);
     if(!raw.trim()){out.push('');continue}
+    if((m=raw.trim().match(BM))){out.push('\\['+m[1]+'\\]');continue}
     if((m=raw.match(/^#\s(.*)$/))){out.push('\\section*{'+texInline(m[1])+'}');continue}
     if((m=raw.match(/^#{2,3}\s(.*)$/))){out.push('\\subsection*{'+texInline(m[1])+'}');continue}
     if((m=raw.match(/^!\[([^\]]*)\]\(img:([\w.-]+)\)/))){out.push('\\begin{figure}[h]\\centering','\\IfFileExists{'+m[2]+'}{\\includegraphics[width=.8\\linewidth]{'+m[2]+'}}{\\fbox{Photo '+m[2]+'}}'+(m[1]?'\\caption*{'+texEsc(m[1])+'}':''),'\\end{figure}');continue}
@@ -6304,7 +6394,8 @@ function printNote(n){
   const done=()=>{document.body.classList.remove('nprinting');P.innerHTML='';window.removeEventListener('afterprint',done)};
   window.addEventListener('afterprint',done);
   const t0=document.title;document.title=noteTitle(n);
-  setTimeout(()=>{window.print();document.title=t0},350);
+  const go=()=>setTimeout(()=>{window.print();document.title=t0},350);
+  if(P.querySelector('.math,.mathblk'))ensureKatex().then(()=>{renderMath(P);go()});else go();
 }
 $('nMenu').addEventListener('click',async e=>{
   const b=e.target.closest('[data-x]');if(!b)return;const n=noteById(NA.cur);if(!n)return;flushNote();setNoteMenu(false);
@@ -6315,7 +6406,124 @@ $('nMenu').addEventListener('click',async e=>{
   if(x==='txt'){saveBlob(new Blob([(n.type==='plain'?n.md:mdToPlain(n.md))+'\n'],{type:'text/plain'}),noteFileName(n,'.txt'));return}
   if(x==='copy'){copy(n.type==='plain'?n.md:n.md.replace(/\]\(img:[^)]*\)/g,'](photo)'),'Markdown')}
 });
-window.__tlNotes={get store(){return store},editorToMd,mdToEditor,NA,noteToTex,mdToPlain,plainToMd};
+window.__tlNotes={mathifyBlock,paintPreview,get store(){return store},editorToMd,mdToEditor,NA,noteToTex,mdToPlain,plainToMd};
+
+/* ---- maths: $x^2$ in a line, $$...$$ on a line of its own, drawn with KaTeX ---- */
+/* the same rule as Pandoc: no space just inside the $ signs and no digit straight after, so $5 and $10 stays money */
+var IM=/(^|[^\\$\w])\$(?![\s$])((?:\\\$|[^$\n])*?[^\s\\$]|[^\s\\$])\$(?![\d$\w])/g;
+var BM=/^\$\$([^$]+)\$\$$/;
+function mathHtml(tex,blk){return'<'+(blk?'div':'span')+' class="'+(blk?'mathblk':'math')+'" contenteditable="false" data-tex="'+esc(tex)+'">'+esc(tex)+'</'+(blk?'div':'span')+'>'}
+let KX=null;
+function ensureKatex(){
+  if(window.katex)return Promise.resolve(true);if(KX)return KX;
+  const B='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+  KX=new Promise(res=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href=B+'katex.min.css';document.head.append(l);
+    const sc=document.createElement('script');sc.src=B+'katex.min.js';sc.onload=()=>res(!!window.katex);sc.onerror=()=>{KX=null;l.remove();sc.remove();res(false)};document.head.append(sc);
+  });
+  return KX;
+}
+function renderMath(root){
+  const els=[...root.querySelectorAll('.math,.mathblk')].filter(x=>x.dataset.r!==x.dataset.tex);if(!els.length)return;
+  if(!window.katex){els.forEach(x=>x.classList.add('raw'));ensureKatex().then(ok=>{if(ok){renderMath(root);paintNumsSoon()}});return}
+  els.forEach(x=>{try{katex.render(x.dataset.tex,x,{throwOnError:false,displayMode:x.classList.contains('mathblk'),output:'html'})}catch(e){x.textContent=x.dataset.tex}x.dataset.r=x.dataset.tex;x.classList.remove('raw');if(ned.contains(x))x.title='Tap to change'});
+}
+function mathEl(tex,blk){const t=document.createElement('div');t.innerHTML=mathHtml(tex,blk);return t.firstChild}
+/* turn $...$ typed in a text node into maths; returns where the caret should go */
+function mathifyText(tn,caret){
+  const t=tn.nodeValue,ms=[...t.matchAll(new RegExp(IM.source,'g'))];if(!ms.length)return null;
+  const parts=[];let last=0;
+  ms.forEach(m=>{const st=m.index+m[1].length;parts.push({a:last,b:st,n:document.createTextNode(t.slice(last,st))});last=m.index+m[0].length;parts.push({span:mathEl(m[2],false)})});
+  const tail=t.slice(last),zw=!tail&&caret===t.length;
+  parts.push({a:last,b:t.length,n:document.createTextNode(zw?'​':tail)});
+  tn.replaceWith(...parts.map(p=>p.n||p.span).filter(x=>!(x.nodeType===3&&x.nodeValue==='')));
+  if(caret==null)return null;
+  for(const p of parts){if(p.n&&p.n.isConnected&&caret>=p.a&&caret<=p.b)return{node:p.n,off:p.n.nodeValue==='​'?1:Math.min(caret-p.a,p.n.length)}}
+  return null;
+}
+function mathifyBlock(blk){
+  if(!blk||!blk.isConnected||!ned.contains(blk))return false;
+  const txt=blk.textContent.replace(/​/g,'').trim();
+  if((blk.tagName==='P'||blk.tagName==='DIV')&&!blk.classList.contains('mathblk')&&BM.test(txt)&&!blk.querySelector('img,.math')){
+    blk.replaceWith(mathEl(txt.match(BM)[1],true));renderMath(ned);noteChanged();return true}
+  const w=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT,{acceptNode:x=>x.parentNode.closest('.math,.mathblk,code')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const tns=[];while(w.nextNode())tns.push(w.currentNode);
+  let ch=false;tns.forEach(tn=>{if(new RegExp(IM.source).test(tn.nodeValue)){mathifyText(tn,null);ch=true}});
+  if(ch){renderMath(ned);noteChanged()}
+  return ch;
+}
+/* the $ just typed may close some maths */
+function mathAtCaret(){
+  const sel=getSelection();if(!sel.rangeCount)return;const an=sel.anchorNode,ao=sel.anchorOffset;if(!an||an.nodeType!==3||!ned.contains(an))return;
+  const blk=nBlockOf(an),bt=blk?blk.textContent.replace(/​/g,'').trim():'';
+  if(blk&&blk.tagName==='P'&&BM.test(bt)&&ao===an.length&&!blk.querySelector('img,.math')){
+    const p=document.createElement('p');p.innerHTML='<br>';
+    blk.replaceWith(mathEl(bt.match(BM)[1],true),p);renderMath(ned);const r=document.createRange();r.setStart(p,0);r.collapse(true);sel.removeAllRanges();sel.addRange(r);NA.lastBlk=p;return}
+  if(!/\$$/.test(an.nodeValue.slice(0,ao)))return;
+  const pos=mathifyText(an,ao);if(!pos&&an.isConnected)return;
+  renderMath(ned);
+  if(pos){const r=document.createRange();r.setStart(pos.node,pos.off);r.collapse(true);sel.removeAllRanges();sel.addRange(r)}
+}
+/* moving to another line turns the line you left into maths, if it has any */
+function mathLeave(){
+  const b=nBlockOf(getSelection().anchorNode);
+  if(b===NA.lastBlk)return;const prev=NA.lastBlk;NA.lastBlk=b;
+  if(prev&&prev.isConnected)mathifyBlock(prev);
+}
+function editMath(mx){
+  const tex=mx.dataset.tex,blk=mx.classList.contains('mathblk'),sel=getSelection(),r=document.createRange();
+  let tn;
+  if(blk){const p=document.createElement('p');tn=document.createTextNode('$$'+tex+'$$');p.append(tn);mx.replaceWith(p);r.setStart(tn,2+tex.length)}
+  else{tn=document.createTextNode('$'+tex+'$');mx.replaceWith(tn);r.setStart(tn,1+tex.length)}
+  r.collapse(true);ned.focus();sel.removeAllRanges();sel.addRange(r);NA.lastBlk=nBlockOf(tn);
+}
+/* ---- preview: the page as LaTeX would set it, or the LaTeX itself ---- */
+NA.pv='page';
+function curDraft(){const n=noteById(NA.cur);if(!n)return null;return Object.assign({},n,{md:n.type==='plain'?nPlain.value:editorToMd(ned)})}
+let pvT=0;function previewSoon(){if(!store.notePrev)return;clearTimeout(pvT);pvT=setTimeout(paintPreview,250)}
+function texHl(src){
+  return src.split('\n').map(l=>{
+    let c=-1;for(let i=0;i<l.length;i++){if(l[i]==='%'&&l[i-1]!=='\\'){c=i;break}}
+    const a=c>-1?l.slice(0,c):l,b=c>-1?'<span class="tc">'+esc(l.slice(c))+'</span>':'';
+    const out=esc(a).replace(/(\\\[|\\\]|\$[^$]+\$)|(\\[a-zA-Z]+\*?)|([{}])/g,(m,mm,cmd,br)=>mm?'<span class="tm">'+mm+'</span>':cmd?'<span class="tk">'+cmd+'</span>':'<span class="tb">'+br+'</span>');
+    return out+b}).join('\n');
+}
+function paintPreview(){
+  const on=!!store.notePrev&&!!noteById(NA.cur);
+  $('nPrev').hidden=!on;napp.classList.toggle('pv',on);$('nPrevBtn').setAttribute('aria-pressed',String(on));
+  if(!on)return;
+  const n=curDraft(),tex=NA.pv==='tex';
+  $('nPvPage').setAttribute('aria-pressed',String(!tex));$('nPvTex').setAttribute('aria-pressed',String(tex));
+  $('nPvPageBox').hidden=tex;$('nPvTexBox').hidden=!tex;$('nPvCopy').hidden=!tex;
+  if(tex){$('nPvTexBox').innerHTML=texHl(noteToTex(n));return}
+  const box=$('nPvPageBox'),title=noteTitle(n);
+  let body;
+  if(n.type==='plain'){const ls=n.md.split('\n');if(ls[0]&&ls[0].trim()===title)ls.shift();body='<pre class="tp-verb'+(n.lines?' pl':'')+'">'+ls.map(l=>'<span>'+(esc(l)||' ')+'</span>').join('\n')+'</pre>'}
+  else{const ls=n.md.split('\n'),fi=ls.findIndex(l=>l.trim());body='<div class="tp-body">'+mdToEditor(ls.slice(fi+1).join('\n').replace(/^\n+/,''))+'</div>'}
+  box.innerHTML='<div class="tp-title">'+esc(title)+'</div><div class="tp-date">'+esc(noteDate(n.updated))+'</div>'+body;
+  box.classList.toggle('ln',!!n.lines);
+  box.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));
+  box.querySelectorAll('figcaption').forEach(x=>{if(!x.textContent.trim())x.remove()});
+  box.querySelectorAll('.tp-body>p').forEach(x=>{if(!x.textContent.trim()&&!x.querySelector('img'))x.remove()});
+  box.querySelectorAll('img[data-img]').forEach(async im=>{const u=await imgURL(im.dataset.img);if(u){im.onload=()=>pvNums(box,n);im.src=u}});
+  renderMath(box);
+  requestAnimationFrame(()=>pvNums(box,n));
+}
+function pvNums(box,n){
+  box.querySelectorAll('.pln').forEach(x=>x.remove());if(!n.lines)return;
+  const b=box.querySelector('.tp-body');if(!b)return;
+  const x0=box.getBoundingClientRect().left;
+  [...b.querySelectorAll(':scope>:not(ul):not(ol),li')].forEach((el,i)=>{const s=document.createElement('span');s.className='pln';s.textContent=i+1;s.style.left=(x0-el.getBoundingClientRect().left+10)+'px';el.prepend(s)});
+}
+function setPreview(on){store.notePrev=on;save();paintPreview()}
+$('nPrevBtn').addEventListener('click',()=>{flushNote();setPreview(!store.notePrev)});
+$('nPvClose').addEventListener('click',()=>setPreview(false));
+$('nPvPage').addEventListener('click',()=>{NA.pv='page';paintPreview()});
+$('nPvTex').addEventListener('click',()=>{NA.pv='tex';paintPreview()});
+$('nPvCopy').addEventListener('click',()=>{const n=curDraft();if(n)copy(noteToTex(n),'LaTeX')});
+document.addEventListener('keydown',e=>{if(NA.open&&(e.ctrlKey||e.metaKey)&&e.altKey&&e.code==='KeyP'){e.preventDefault();e.stopPropagation();if(NA.cur)setPreview(!store.notePrev)}},true);
+/* line numbers follow the text when the editor changes width (preview opened, window resized, photos loaded) */
+try{new ResizeObserver(()=>{if(NA.open)paintNumsSoon()}).observe(ned);new ResizeObserver(()=>{if(NA.open)paintNumsSoon()}).observe(nPlain)}catch(e){}
 
 load();loadCfg();v2Welcome();render();notesInit();saveNow();if(fromV1)setTimeout(()=>toast('Your Tallyline v1 notes were copied into v2'),600);if(gh.cfg)sync();
 })();
