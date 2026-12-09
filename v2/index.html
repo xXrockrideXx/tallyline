@@ -6229,7 +6229,10 @@ $('nPlainBtn').addEventListener('click',()=>{
 $('nLinesBtn').addEventListener('click',()=>{const n=noteById(NA.cur);if(!n)return;n.lines=!n.lines;n.updated=Date.now();save();$('nWrap').classList.toggle('lnum',n.lines);$('nLinesBtn').setAttribute('aria-pressed',String(n.lines));paintNums()});
 /* ---- export: PDF, Markdown, LaTeX, plain text ---- */
 function noteFileName(n,ext){return safeName(noteTitle(n)).replace(/[\s]+/g,' ')+ext}
-function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+/* inside the Claude artifact viewer files go through its downloads; everywhere else a normal download */
+let dlNS;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(x=>{dlNS=x}).catch(()=>{})}catch(e){}
+async function saveBlob(blob,name){if(dlNS){try{await dlNS.save({filename:name,data:await blob.text()});return}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message||'')))return}}plainSave(blob,name)}
+function plainSave(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function blobData(b){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(b)})}
 async function mdForExport(n){
   if(n.type==='plain')return n.md;
