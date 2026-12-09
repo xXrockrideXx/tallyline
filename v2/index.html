@@ -644,6 +644,125 @@ body.notesmode .list .node>.row{margin-left:-24px}
 /* several machines on one line: the fault reads the same on every row */
 .mgrid .mrep{color:inherit}
 .node.done>.row .mgrid .mrep{color:var(--faint)}
+/* ---------- Notes app ---------- */
+body.notesapp .app{grid-template-columns:minmax(0,1fr)!important}
+body.notesapp .side,body.notesapp .drawerscrim,body.notesapp .menu,body.notesapp #searchWrap,body.notesapp #moreBtn,body.notesapp #outlineView,body.notesapp .ckbar{display:none!important}
+body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
+.napp{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr)}
+.napp[hidden]{display:none}
+.nlist{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+.nlhead{display:flex;gap:6px;align-items:center;padding:10px 10px 6px}
+.nlhead select{flex:1;min-width:0;font:600 15px/1.2 inherit;color:var(--ink);background:transparent;border:0;padding:6px 4px;border-radius:8px;cursor:pointer}
+.nlhead select:hover{background:var(--surface)}
+.nlhead select option{background:var(--surface);color:var(--ink)}
+.nfnew{display:flex;gap:6px;padding:0 10px 6px}
+.nfnew input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.nsearch{display:flex;align-items:center;gap:6px;margin:0 10px 8px;padding:0 9px;height:32px;border-radius:9px;background:var(--surface);border:1px solid var(--line);color:var(--faint)}
+.nsearch input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);outline:none}
+.nitems{flex:1;overflow:auto;padding:0 8px 24px;overscroll-behavior:contain}
+.nsec{font:600 11px/1 inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:12px 8px 6px}
+.nitem{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t img" "s img" "f img";column-gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;position:relative}
+.nitem+.nitem::before{content:"";position:absolute;left:10px;right:10px;top:0;border-top:1px solid var(--line)}
+.nitem:hover{background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.nitem.on{background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
+.nitem.on::before,.nitem.on+.nitem::before{border-top-color:transparent}
+.nit{grid-area:t;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npin{color:var(--result);font-size:9px;vertical-align:2px;margin-right:6px}
+.nis{grid-area:s;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.nid{color:var(--ink);opacity:.75;margin-right:8px}
+.nif{grid-area:f;font-size:12px;color:var(--faint);margin-top:2px}
+.nthumb{grid-area:img;width:44px;height:44px;object-fit:cover;border-radius:6px;align-self:center}
+.nnone{color:var(--faint);text-align:center;padding:40px 10px;font-size:14px}
+.nedit{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+.nehead{display:flex;align-items:center;gap:6px;padding:8px 14px}
+.nehead .spacer{flex:1}
+.nedate{font-size:12px;color:var(--faint)}
+.nback{display:none;gap:2px;align-items:center;color:var(--accent);border:0;background:transparent;padding:4px 6px 4px 0;font-size:16px}
+.nehead select{font:inherit;font-size:13px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 6px;max-width:140px}
+.nehead select option{background:var(--surface);color:var(--ink)}
+#nPin[aria-pressed="true"]{color:var(--result)}
+#nDel.restore{color:var(--accent)}
+.ntools{display:flex;flex-wrap:wrap;gap:2px;align-items:center;padding:2px 14px 8px;max-width:760px;margin:0 auto;width:100%;box-sizing:border-box}
+.ntools[hidden]{display:none}
+.ntools button{flex-shrink:0;font:inherit;font-size:13px;min-width:32px;height:30px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ntools button:hover{background:var(--surface);color:var(--ink)}
+.ntools button.on{background:color-mix(in srgb,var(--result) 18%,transparent);color:var(--result)}
+.nsep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.nscroll{flex:1;overflow:auto;overscroll-behavior:contain;padding:8px 0 30vh}
+.nwrap{position:relative;max-width:760px;margin:0 auto}
+.ned{position:relative;padding:0 max(22px,env(safe-area-inset-left,0px));outline:none;font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--ink);caret-color:var(--result);word-wrap:break-word}
+.ned[hidden]{display:none}
+.ned.blank::before{content:"Title";position:absolute;color:var(--faint);font-size:28px;font-weight:700;pointer-events:none}
+.ned>*:first-child{margin-top:0}
+.ned p{margin:0;min-height:1.6em}
+.ned h1{font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.02em;margin:.5em 0 .25em}
+.ned>h1:first-child{font-size:30px}
+.ned h2{font-size:21px;line-height:1.3;font-weight:650;margin:.7em 0 .2em}
+.ned h3{font-size:18px;font-weight:650;margin:.6em 0 .2em}
+.ned ul,.ned ol{margin:.15em 0;padding-left:1.6em}
+.ned li{margin:.1em 0}
+.ned ul.check{list-style:none;padding-left:1.75em}
+.ned ul.check>li{position:relative}
+.ned ul.check>li::before{content:"";position:absolute;left:-1.75em;top:.28em;width:1.05em;height:1.05em;box-sizing:border-box;border:1.6px solid var(--faint);border-radius:50%;cursor:pointer}
+.ned ul.check>li.done::before{background:var(--result);border-color:var(--result)}
+.ned ul.check>li.done::after{content:"";position:absolute;left:calc(-1.75em + .34em);top:calc(.28em + .2em);width:.28em;height:.5em;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.ned ul.check>li.done{color:var(--faint);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--faint) 70%,transparent)}
+.ned ul.check>li.done ul,.ned ul.check>li.done ol{text-decoration:none}
+.ned blockquote{margin:.3em 0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+.ned a{color:var(--accent)}
+.ned code{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface);padding:1px 5px;border-radius:5px}
+.ned figure{margin:.6em 0;display:block}
+.ned figure img{display:block;max-width:100%;max-height:60vh;border-radius:10px;cursor:zoom-in;background:var(--surface);min-height:40px;min-width:80px}
+.ned figure img.missing{min-height:80px;color:var(--faint);font-size:13px}
+.ned figcaption{font-size:13px;color:var(--muted);margin-top:5px;outline:none;min-height:1.2em}
+.ned figcaption:empty::before{content:attr(data-ph);color:var(--faint);opacity:0}
+.ned figure:hover figcaption:empty::before,.ned figcaption:focus:empty::before{opacity:1}
+.nempty{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--faint);padding-top:18vh}
+.nempty[hidden]{display:none}
+:root[data-tl-theme="light"] body.notesapp{--bg:#fbfaf7}
+@media (max-width:760px){
+  .napp{grid-template-columns:minmax(0,1fr)}
+  .napp .nedit{display:none}
+  .napp.editing .nlist{display:none}
+  .napp.editing .nedit{display:flex}
+  .nback{display:inline-flex}
+  .nlist{border-right:0;background:var(--bg)}
+  .nitems{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  .ntools{position:sticky;bottom:0;order:3;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg);flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
+  .nehead select{max-width:110px}
+}
+@media print{body.notesapp .top,body.notesapp .nlist,body.notesapp .nehead,body.notesapp .ntools{display:none!important}body.notesapp .nscroll{overflow:visible}}
+.ned>p:first-child,.ned>div:first-child{font-size:30px;line-height:1.25;font-weight:700;letter-spacing:-.02em;margin-bottom:.2em}
+.nehead{position:relative}
+.nmenu{top:calc(100% - 2px);right:10px}
+.mlabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:6px 10px 2px}
+.nplain{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;border:0;outline:none;background:transparent;color:var(--ink);caret-color:var(--result);font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4;padding:0 max(22px,env(safe-area-inset-left,0px));white-space:pre-wrap;overflow-wrap:break-word;min-height:200px}
+.nplain::placeholder{color:var(--faint)}
+.nmirror{position:absolute;visibility:hidden;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;pointer-events:none}
+.ngut{position:absolute;left:0;top:0;width:44px;height:0;pointer-events:none;user-select:none;-webkit-user-select:none}
+.ngut span{position:absolute;right:0;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--faint);opacity:.75;display:flex;align-items:center;justify-content:flex-end}
+.nwrap.lnum .ned,.nwrap.lnum .nplain{padding-left:56px}
+.nwrap:not(.lnum) .ngut{display:none}
+.nprint{display:none}
+@media print{
+  body.nprinting *{visibility:hidden}
+  body.nprinting .nprint,body.nprinting .nprint *{visibility:visible}
+  body.nprinting .nprint{display:block;position:absolute;left:0;top:0;width:100%;color:#000}
+  body.nprinting .app,body.nprinting .main{height:auto!important;overflow:visible!important;display:block!important}
+  body.nprinting .napp{display:block!important}
+  .nprint .ned{max-width:none;padding:0;color:#000}
+  .nprint .ned figure img{max-height:none;max-width:100%;cursor:default;break-inside:avoid}
+  .nprint .ned figcaption:empty{display:none}
+  .nprint pre{font:10.5pt/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;margin:0;counter-reset:pl}
+  .nprint pre span{display:block}
+  .nprint pre.pl span{counter-increment:pl;padding-left:3.2em;position:relative}
+  .nprint pre.pl span::before{content:counter(pl);position:absolute;left:0;width:2.4em;text-align:right;color:#888}
+  .nprint .ned.pl{padding-left:3.2em}
+  @page{margin:16mm}
+}
+.nprint .pln{position:absolute;width:2.4em;text-align:right;font:9pt ui-monospace,Menlo,Consolas,monospace;color:#888;font-weight:400;font-style:normal;text-decoration:none;letter-spacing:0}
+.nprint .ned.pl>*,.nprint .ned.pl li{position:relative}
+.nprint .ned.pl ul.check>li .pln{z-index:1}
 </style>
 </head>
 <body>
@@ -672,7 +791,7 @@ body.notesmode .list .node>.row{margin-left:-24px}
       <div class="viewsw" id="viewSw" role="group" aria-label="View (Ctrl+M)">
         <button type="button" id="vOutline" aria-pressed="true" title="Outline view (Ctrl+M switches views)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="4" r="1.5" fill="currentColor"/><circle cx="6.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.5" fill="currentColor"/><path d="M6.5 4h7.5M10 8.5h4M10 12.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Outline</span></button>
         <button type="button" id="vCalc" aria-pressed="false" title="Calc view (Ctrl+M switches)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h6M2 8h5M2 12h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11 6.5h3.5M11 9.5h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Calc</span></button>
-        <button type="button" id="vNotes" aria-pressed="false" title="Notes view: distraction free (Ctrl+Alt+N)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h6l2.5 2.5v8.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 7.5h4.5M6 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Notes</span></button>
+        <button type="button" id="vNotes" aria-pressed="false" title="Notes: a notes app of its own (Ctrl+Alt+N)"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h6l2.5 2.5v8.5H4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 7.5h4.5M6 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Notes</span></button>
       </div>
       <label class="search" id="searchWrap">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.3 9.3 12.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
@@ -741,6 +860,67 @@ body.notesmode .list .node>.row{margin-left:-24px}
       <div class="hint" id="noHits" hidden>No items match your search.</div>
     </section>
 
+  <section class="napp" id="notesApp" hidden aria-label="Notes">
+    <div class="nlist" id="nList">
+      <div class="nlhead">
+        <select id="nFolderSel" aria-label="Folder"></select>
+        <button class="btn iconbtn" id="nNewFolder" type="button" title="New folder" aria-label="New folder"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25v8a1 1 0 0 0 1 1h10.5a1 1 0 0 0 1-1v-6.5a1 1 0 0 0-1-1H8L6.5 3.25H2.75a1 1 0 0 0-1 1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 7.25v4M6 9.25h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button class="btn iconbtn" id="nNew" type="button" title="New note" aria-label="New note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5H3.25a1 1 0 0 0-1 1v9.25a1 1 0 0 0 1 1h9.25a1 1 0 0 0 1-1V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m12.4 1.9 1.7 1.7-5.6 5.6-2.2.5.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="nfnew" id="nFolderNew" hidden><input id="nFolderName" type="text" placeholder="Folder name" autocomplete="off" aria-label="New folder name"><button class="btn" id="nFolderAdd" type="button">Add</button></div>
+      <label class="nsearch"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="nSearch" type="search" placeholder="Search notes" autocomplete="off" aria-label="Search notes"></label>
+      <div class="nitems" id="nItems" role="list"></div>
+    </div>
+    <div class="nedit" id="nEditWrap">
+      <div class="nehead">
+        <button class="btn nback" id="nBack" type="button" aria-label="Back to notes"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Notes</button>
+        <span class="nedate" id="nDate"></span>
+        <span class="spacer"></span>
+        <select id="nMove" aria-label="Move to folder" title="Move to folder"></select>
+        <button class="btn iconbtn" id="nPin" type="button" aria-pressed="false" title="Pin to the top" aria-label="Pin to the top"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.75h4M7 1.75v4.5L4.5 9.25h7L9 6.25v-4.5M8 9.25v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="btn iconbtn" id="nMore" type="button" title="Note options and export" aria-label="Note options and export" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg></button>
+        <div class="pop nmenu" id="nMenu" hidden>
+          <button class="mi" id="nPlainBtn" type="button" aria-pressed="false">Simple note (plain text)</button>
+          <button class="mi" id="nLinesBtn" type="button" aria-pressed="false">Line numbers</button>
+          <div class="msep"></div>
+          <div class="mlabel">Export</div>
+          <button class="mi" data-x="pdf" type="button">PDF (print or save)</button>
+          <button class="mi" data-x="md" type="button">Markdown (.md)</button>
+          <button class="mi" data-x="tex" type="button">LaTeX (.tex)</button>
+          <button class="mi" data-x="txt" type="button">Plain text (.txt)</button>
+          <button class="mi" data-x="copy" type="button">Copy as Markdown</button>
+        </div>
+        <button class="btn iconbtn" id="nDel" type="button" title="Delete note" aria-label="Delete note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.25h10.5M6.25 4V2.75h3.5V4M4.25 4.25l.6 9a1 1 0 0 0 1 .95h4.3a1 1 0 0 0 1-.95l.6-9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="ntools" id="nTools" role="toolbar" aria-label="Format">
+        <button type="button" data-f="title" title="Title">Title</button>
+        <button type="button" data-f="h2" title="Heading">Heading</button>
+        <button type="button" data-f="p" title="Body">Body</button>
+        <span class="nsep"></span>
+        <button type="button" data-f="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" data-f="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button type="button" data-f="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+        <button type="button" data-f="strikeThrough" title="Strikethrough"><s>S</s></button>
+        <span class="nsep"></span>
+        <button type="button" data-f="check" title="Checklist" aria-label="Checklist"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4.5" r="2.25" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m2.9 11.6 1 1 1.7-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="11.5" r="2.25" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.5 4.5h6M8.5 11.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button type="button" data-f="ul" title="Bulleted list" aria-label="Bulleted list"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="4" r="1.3" fill="currentColor"/><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="3" cy="12" r="1.3" fill="currentColor"/><path d="M6.5 4h7.5M6.5 8h7.5M6.5 12h7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button type="button" data-f="ol" title="Numbered list" aria-label="Numbered list"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><text x="1" y="6" font-size="5.5" font-family="sans-serif" fill="currentColor">1</text><text x="1" y="13" font-size="5.5" font-family="sans-serif" fill="currentColor">2</text><path d="M6.5 4.5h7.5M6.5 11.5h7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <span class="nsep"></span>
+        <button type="button" data-f="photo" title="Add photos" aria-label="Add photos"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="3" width="12.5" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="6.5" r="1.2" fill="currentColor"/><path d="m2.5 12 3.5-3.5 2.5 2.5 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="nscroll" id="nScroll">
+        <div class="nwrap" id="nWrap">
+          <div class="ngut" id="nGut" aria-hidden="true"></div>
+          <div class="ned" id="noteEd" contenteditable="true" spellcheck="true" aria-label="Note" aria-multiline="true"></div>
+          <textarea class="nplain" id="notePlain" spellcheck="true" aria-label="Note" placeholder="Start typing" hidden></textarea>
+          <div class="nmirror" id="nMirror" aria-hidden="true"></div>
+        </div>
+        <div class="nempty" id="nEmpty" hidden><p>No note selected</p><button class="btn" id="nEmptyNew" type="button">New note</button></div>
+      </div>
+      <div class="nprint" id="nPrint" aria-hidden="true"></div>
+      <input id="nImgInput" type="file" accept="image/*" multiple hidden>
+    </div>
+  </section>
   </main>
 </div>
 
@@ -840,7 +1020,7 @@ body.notesmode .list .node>.row{margin-left:-24px}
       <dt><kbd>Esc</kbd></dt><dd>Stop editing, clear search</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>\</kbd></dt><dd>Hide or show the sidebar. When it's hidden, ☰ slides it in over the page</dd>
       <dt><kbd>Ctrl</kbd>+<kbd>M</kbd></dt><dd>Switch between Outline and Calc view</dd>
-      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes view: the same document as a page of writing, with everything else out of the way. Tab and Shift+Tab indent</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Notes: a separate notes app with its own notes, folders, pins and search. Rich text or simple plain-text notes, photos you can draw on, line numbers, and export to PDF, Markdown, LaTeX or plain text. Type # , ## , - , 1. or [] at the start of a line for a title, heading, list or checklist</dd>
     </dl>
     <h3>Calc view (the switch at the top, or Ctrl+M)</h3>
     <dl class="keys">
@@ -3206,7 +3386,7 @@ list.addEventListener('drop',e=>{
   const fs=e.dataTransfer?[...e.dataTransfer.files].filter(x=>/^image\//.test(x.type)):[];if(!fs.length)return;
   e.preventDefault();const nd=e.target.closest('.node');insertImage(fs,nd?nd.dataset.id:null);
 });
-let viewing=null;
+let viewing=null;const vNode=()=>viewing&&(viewing.note||node(viewing.id));
 const imgKeys=t=>[...(t||'').matchAll(/!\[[^\]]*\]\(img:([\w.-]+)\)/g)].map(m=>m[1]);
 const imgRe=k=>new RegExp('!\\[([^\\]]*)\\]\\(img:'+k.replace(/\./g,'\\.')+'\\)');
 function captionOf(n,k){const m=n&&n.text.match(imgRe(k));return m?m[1].trim():''}
@@ -3230,7 +3410,7 @@ window.addEventListener('resize',()=>{if(!$('imgModal').hidden)placeCap()});
 })();
 function paintCaption(){
   if(!viewing)return;
-  const n=node(viewing.id),c=captionOf(n,viewing.keys[viewing.i]),hide=!!store.settings.hideCaps;
+  const n=vNode(),c=captionOf(n,viewing.keys[viewing.i]),hide=!!store.settings.hideCaps;
   const vc=$('imgCap');vc.textContent=c;vc.hidden=!c||hide;placeCap();
   const tg=$('capToggle');tg.setAttribute('aria-pressed',String(!hide));tg.textContent=hide?'Captions off':'Captions on';
 }
@@ -3242,7 +3422,7 @@ function setCaptionsHidden(h){
 $('capToggle').addEventListener('click',()=>setCaptionsHidden(!store.settings.hideCaps));
 $('hideCaps').addEventListener('click',()=>setCaptionsHidden(!store.settings.hideCaps));
 $('capInput').addEventListener('input',e=>{
-  const n=viewing&&node(viewing.id);if(!n)return;
+  const n=vNode();if(!n)return;
   const k=viewing.keys[viewing.i],c=e.target.value.replace(/[\[\]\n\r]/g,' ').replace(/\s+/g,' ');
   beginBurst();n.text=n.text.replace(imgRe(k),'!['+c.trim()+'](img:'+k+')');save();
   paintCaption();renderOutline({focus:null});
@@ -3253,7 +3433,7 @@ function showViewing(){
   zoomImg.reset();big.removeAttribute('src');big.alt='Image '+(v.i+1)+' of '+L;
   const k=v.keys[v.i];imgURL(k).then(u=>{if(u&&viewing&&viewing.keys[viewing.i]===k)big.src=u});
   $('imgNav').hidden=L<2;$('imgCount').textContent=(v.i+1)+' of '+L;
-  const n=node(v.id);$('capInput').value=captionOf(n,k);$('capInput').disabled=!n;paintCaption();
+  const n=vNode();$('capInput').value=captionOf(n,k);$('capInput').disabled=!n;paintCaption();
 }
 function viewImage(im){
   const nd=im.closest('.node'),n=nd&&node(nd.dataset.id);
@@ -3413,7 +3593,7 @@ const zoomImg=(()=>{
   const end=()=>{delete cv.dataset.down;clearTimeout(holdT);if(!cur)return;strokes.push(cur);hist.push({t:'add'});cur=null;snapped=false;paint()};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   async function start(){
-    if(!viewing||!node(viewing.id)||!big.naturalWidth)return;
+    if(!viewing||!vNode()||!big.naturalWidth)return;
     const k=viewing.keys[viewing.i];shownKey=k;strokes=[];hist=[];cur=null;orig=k;
     /* drawn before: put the untouched photo back underneath and bring the strokes back */
     const L=await loadLayer(k);
@@ -3431,7 +3611,7 @@ const zoomImg=(()=>{
   $('drawShape').addEventListener('click',e=>{setErase(false);shape=SH[(SH.indexOf(shape)+1)%SH.length];e.currentTarget.textContent=SHN[shape]});
   $('drawBar').querySelectorAll('.dcols button').forEach(b=>b.addEventListener('click',()=>{setErase(false);col=b.dataset.c;$('drawBar').querySelectorAll('.dcols button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
   $('drawSave').addEventListener('click',async()=>{
-    const n=viewing&&node(viewing.id);if(!n){stop();return}
+    const n=vNode();if(!n){stop();return}
     const k0=shownKey;
     let key;
     if(!strokes.length){
@@ -3454,7 +3634,7 @@ const zoomImg=(()=>{
   new MutationObserver(()=>{if(modal.hidden&&!cv.hidden)stop()}).observe(modal,{attributes:true,attributeFilter:['hidden']});
 })();
 $('imgRemove').addEventListener('click',()=>{
-  const n=viewing&&node(viewing.id);if(!n)return;
+  const n=vNode();if(!n)return;
   const k=viewing.keys[viewing.i];
   op(()=>{n.text=n.text.replace(new RegExp('\\s*!\\[[^\\]]*\\]\\(img:'+k.replace(/\./g,'\\.')+'\\)'),'')});
   renderOutline({focus:null});toast('Image removed');
@@ -4841,16 +5021,17 @@ async function listRemote(){
   let t;
   try{t=await api('GET','/git/trees/'+encPath(gh.branch)+'?recursive=1')}
   catch(e){if(e.status===409)t=null;else throw e}
-  const P=pre(),txt=new Map(),all=new Map(),imgs=new Map();
+  const P=pre(),txt=new Map(),all=new Map(),imgs=new Map(),notes=new Map();
   if(t&&Array.isArray(t.tree))t.tree.forEach(x=>{
     if(x.type!=='blob'||!x.path.startsWith(P))return;
     const parts=x.path.slice(P.length).split('/');
     if(parts.length===2&&parts[0]==='.images'){imgs.set(parts[1],x.sha);return}
+    if(parts[0]==='.notes'&&(parts.length===2||parts.length===3)&&/\.md$/i.test(x.path)){notes.set(x.path,x.sha);return}
     if(parts.length>2||parts[0].startsWith('.'))return;
     all.set(x.path,x.sha);
     if(/\.txt$/i.test(x.path))txt.set(x.path,x.sha);
   });
-  return{txt,all,imgs};
+  return{txt,all,imgs,notes};
 }
 function bytesB64(u8){let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(bin)}
 async function putImage(k,blob){
@@ -4887,7 +5068,7 @@ function errText(e){
   if(e.status===409||e.status===422)return'GitHub refused a save. Tap here, then Sync now';
   return'GitHub sync failed: '+e.message;
 }
-function pending(){return store.docs.some(d=>!d.gh||d.gh.path!==docPath(d)||d.gh.text!==docToText(d))||!!(store.ghTrash&&store.ghTrash.length)||(store.folders||[]).some(f=>!f.synced||f.ph!==phPath(f))}
+function pending(){return notesPending()||store.docs.some(d=>!d.gh||d.gh.path!==docPath(d)||d.gh.text!==docToText(d))||!!(store.ghTrash&&store.ghTrash.length)||(store.folders||[]).some(f=>!f.synced||f.ph!==phPath(f))}
 function setStatus(){
   const f=$('sidefoot');if(!f)return;
   const s=f.querySelector('span');let t,cls='';
@@ -4910,7 +5091,7 @@ async function sync(){
   const touched=new Set();const before=store.activeId;
   try{
     await resolveBranch();
-    const {txt:remote,all,imgs}=await listRemote();
+    const {txt:remote,all,imgs,notes:rnotes}=await listRemote();
     store.ghTrash=store.ghTrash||[];
     while(store.ghTrash.length){
       const t=store.ghTrash[0];
@@ -4987,7 +5168,9 @@ async function sync(){
     }
     drop.forEach(d=>{const i=store.docs.indexOf(d);if(i>=0){store.docs.splice(i,1);touched.add(d.id)}});
     for(const [p] of remote){const f=await getFile(p);if(f){const d=docFromFile(p,f.text,f.sha);store.docs.push(d);touched.add(d.id);if(docPath(d)!==p)gh.again=true}}
+    await syncNotes(rnotes);
     const refs=new Set();
+    (store.notes||[]).forEach(n=>{if(!n.deleted)noteImgs(n).forEach(k=>refs.add(k))});
     store.docs.forEach(d=>(function w(n){n.children.forEach(c=>{for(const m of (c.text||'').matchAll(/\(img:([\w.-]+)\)/g))refs.add(m[1]);w(c)})})(d.root));
     for(const k of refs){if(imgs.has(k))continue;const b=await IDB.get(k);if(b){await putImage(k,b);imgs.set(k,'')}}
     /* drawing layers: the strokes and the untouched photo under them travel too, so they can be edited on any device */
@@ -5052,7 +5235,7 @@ $('ghOff').addEventListener('click',()=>{
 const calcView=$('calcView'),calcTa=$('calcTa'),calcHl=$('calcHl'),calcRes=$('calcRes');
 const CV={lines:[],meta:[]};
 let IND='  ';
-const viewOf=d=>d&&d.view==='calc'?'calc':d&&d.view==='notes'?'notes':'outline';
+const viewOf=d=>d&&d.view==='calc'?'calc':'outline';
 const isNotes=()=>viewOf(cur())==='notes';
 const isNoteLine=b=>/^>( |$)/.test(b);
 function escLine(t){return /^(\\|>( |$)|\[[xX ]\]( |$))/.test(t)?'\\'+t:t}
@@ -5289,12 +5472,13 @@ function markLine(){
   if(r){cc.style.top=r.offsetTop+'px';cc.style.height=Math.max(24,r.offsetHeight)+'px';cc.classList.add('on')}else cc.classList.remove('on');
 }
 document.addEventListener('selectionchange',()=>{if(!calcView.hidden)markLine()});
-function syncSwitch(){const v=viewOf(cur());$('vOutline').setAttribute('aria-pressed',String(v==='outline'));$('vCalc').setAttribute('aria-pressed',String(v==='calc'));$('vNotes').setAttribute('aria-pressed',String(v==='notes'));
-  document.body.classList.toggle('notesmode',v==='notes'&&!state.q);calcView.classList.toggle('notes',v==='notes');
-
+function syncSwitch(){const v=NA.open?'notes':viewOf(cur());$('vOutline').setAttribute('aria-pressed',String(v==='outline'));$('vCalc').setAttribute('aria-pressed',String(v==='calc'));$('vNotes').setAttribute('aria-pressed',String(v==='notes'));
   const sw=$('ckbar').querySelector('.sw');if(sw)sw.textContent='Outline'}
 function setView(v){
-  const d=cur();if(viewOf(d)===v){if(v!=='outline'&&state.q)setSearch('');return}
+  /* Notes is an app of its own: it never turns the file into notes */
+  if(v==='notes'){if(!NA.open){endBurst();if(document.activeElement===calcTa)calcTa.blur();openNotes()}return}
+  const was=NA.open;if(was)closeNotes();
+  const d=cur();if(viewOf(d)===v){if(was){renderOutline({focus:null});syncSwitch();if(v==='calc'&&matchMedia('(pointer:fine)').matches)calcFocusItem({})}else if(state.q)setSearch('');return}
   let f=null;const a=document.activeElement;
   if(a&&a.dataset&&a.dataset.id&&list.contains(a))f={id:a.dataset.id,pos:a.classList.contains('txt')?getSel(a)[0]:null};
   if(a===calcTa){const m=CV.meta[caretLine()];if(m&&(m.id||m.note))f={id:m.id||m.note}}
@@ -5304,15 +5488,16 @@ function setView(v){
   save();
   if(v==='calc'){renderOutline({focus:null});if(f||matchMedia('(pointer:fine)').matches)calcFocusItem(f||{})}
   else{if(a===calcTa)calcTa.blur();renderOutline({focus:f?{id:f.id,pos:f.pos==null?null:f.pos}:null})}
-  toast(v==='calc'?'Calc view':v==='notes'?'Notes view':'Outline view');
+  syncSwitch();
+  toast(v==='calc'?'Calc view':'Outline view');
 }
 $('vOutline').addEventListener('click',()=>setView('outline'));
 $('vCalc').addEventListener('click',()=>setView('calc'));
 $('vNotes').addEventListener('click',()=>setView('notes'));
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='m'||e.key==='M')){e.preventDefault();e.stopPropagation();setView(viewOf(cur())==='outline'?'calc':'outline')}
-  /* Ctrl+Alt+N: in and out of Notes view */
-  else if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.shiftKey&&(e.code==='KeyN')){e.preventDefault();e.stopPropagation();setView(viewOf(cur())==='notes'?'outline':'notes')}
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='m'||e.key==='M')){if(NA.open)return;e.preventDefault();e.stopPropagation();setView(viewOf(cur())==='outline'?'calc':'outline')}
+  /* Ctrl+Alt+N: in and out of the Notes app */
+  else if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.shiftKey&&(e.code==='KeyN')){e.preventDefault();e.stopPropagation();if(NA.open)setView(viewOf(cur()));else setView('notes')}
 },true);
 /* ---- editing keys in the notepad ---- */
 function setRange(a,b,str,mode){calcTa.setRangeText(str,a,b,mode||'end');calcInput()}
@@ -5590,8 +5775,546 @@ themeLabel();
     if(j&&j.rates){Calc.setFX(j.rates);try{localStorage.setItem(K,JSON.stringify({t:Date.now(),date:j.date,rates:j.rates}))}catch(e){}
       if(viewOf(cur())==='calc'&&!calcView.hidden)paintCalc();else refreshResults();return}}catch(e){}}})();
 })();
+/* ---------- Notes: a notes app of its own, like Apple Notes. Not a view of an outline: its own notes, folders,
+   pins and search, rich text (title, headings, bold, italic, underline, strike, lists, round-tick checklists) and
+   photos you can draw on and zoom. Each note is kept as Markdown and syncs to tallyline-data under .notes/ ---------- */
+const NA={open:false,cur:null,folder:'',q:'',saveT:0};
+const napp=$('notesApp'),ned=$('noteEd'),nItems=$('nItems');
+try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
+const noteById=id=>store.notes.find(n=>n.id===id);
+/* the first line is the title; the next line with words is the preview */
+function noteLines(n){return(n.md||'').split('\n').map(l=>l.replace(/^\s*(#{1,3}\s|[-*]\s(\[[ xX]\]\s)?|\d+\.\s|>\s)/,'').replace(/!\[[^\]]*\]\(img:[^)]*\)/g,'').replace(/[*~`]|<\/?u>|\\/g,'').trim()).filter(Boolean)}
+const noteTitle=n=>(noteLines(n)[0]||'New note').slice(0,120);
+const notePreview=n=>noteLines(n).slice(1).join(' ').slice(0,140)||'No additional text';
+const noteImgs=n=>n.type==='plain'?[]:[...(n.md||'').matchAll(/!\[[^\]]*\]\(img:([\w.-]+)\)/g)].map(m=>m[1]);
+function noteDate(t){
+  const d=new Date(t),now=new Date(),p=x=>String(x).padStart(2,'0');
+  if(d.toDateString()===now.toDateString())return p(d.getHours())+':'+p(d.getMinutes());
+  const y=new Date(now);y.setDate(now.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';
+  return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate());
+}
+/* ---- Markdown <-> the editor ---- */
+const mdEsc=s=>s.replace(/([\\*~`\[\]])/g,'\\$1');
+function inlineMd(el){
+  let o='';
+  el.childNodes.forEach(c=>{
+    if(c.nodeType===3){o+=mdEsc(c.nodeValue.replace(/ /g,' '));return}
+    if(c.nodeType!==1)return;
+    const t=c.tagName,inner=()=>inlineMd(c);
+    if(t==='BR'){if(c.nextSibling||c.previousSibling&&!(c.previousSibling.nodeType===1&&c.previousSibling.tagName==='BR'))o+='<br>';return}
+    if(t==='B'||t==='STRONG'){const x=inner();o+=x.trim()?'**'+x+'**':x;return}
+    if(t==='I'||t==='EM'){const x=inner();o+=x.trim()?'*'+x+'*':x;return}
+    if(t==='U'){const x=inner();o+=x.trim()?'<u>'+x+'</u>':x;return}
+    if(t==='S'||t==='STRIKE'||t==='DEL'){const x=inner();o+=x.trim()?'~~'+x+'~~':x;return}
+    if(t==='CODE'){o+='`'+c.textContent+'`';return}
+    if(t==='A'){o+='['+inner()+']('+(c.getAttribute('href')||'')+')';return}
+    if(t==='UL'||t==='OL'||t==='FIGURE')return;
+    o+=inner();
+  });
+  return o;
+}
+function editorToMd(root){
+  const out=[];
+  const list=(ul,depth)=>{
+    const ol=ul.tagName==='OL',chk=ul.classList.contains('check');let i=1;
+    [...ul.children].forEach(li=>{
+      /* Chrome indents by putting a list straight inside the list */
+      if(li.tagName==='UL'||li.tagName==='OL'){list(li,depth+1);return}
+      if(li.tagName!=='LI')return;
+      const pad='  '.repeat(depth),mark=chk?'- ['+(li.classList.contains('done')?'x':' ')+'] ':ol?(i++)+'. ':'- ';
+      out.push(pad+mark+inlineMd(li).replace(/^\s+/,''));
+      [...li.children].filter(x=>x.tagName==='UL'||x.tagName==='OL').forEach(x=>list(x,depth+1));
+    });
+  };
+  root.childNodes.forEach(c=>{
+    if(c.nodeType===3){if(c.nodeValue.trim())out.push(mdEsc(c.nodeValue));return}
+    if(c.nodeType!==1)return;
+    const t=c.tagName;
+    if(t==='H1')out.push('# '+inlineMd(c));
+    else if(t==='H2')out.push('## '+inlineMd(c));
+    else if(t==='H3')out.push('### '+inlineMd(c));
+    else if(t==='UL'||t==='OL')list(c,0);
+    else if(t==='FIGURE'){const im=c.querySelector('img[data-img]');if(im){const cap=(c.querySelector('figcaption')||{}).textContent||'';out.push('!['+cap.replace(/[\[\]\n]/g,' ').trim()+'](img:'+im.dataset.img+')')}}
+    else if(t==='BLOCKQUOTE')out.push('> '+inlineMd(c));
+    else if(t==='HR')out.push('---');
+    else out.push(inlineMd(c));
+  });
+  while(out.length&&!out[out.length-1].trim())out.pop();
+  return out.join('\n');
+}
+function inlineHtml(s){
+  const keep=[];const hold=x=>{keep.push(x);return'\u0001'+(keep.length-1)+'\u0002'};
+  s=s.replace(/\\([\\*~`\[\]])/g,(m,c)=>hold(esc(c)));
+  s=s.replace(/`([^`]+)`/g,(m,x)=>hold('<code>'+esc(x)+'</code>'));
+  s=esc(s).replace(/&lt;br&gt;/g,'<br>').replace(/&lt;u&gt;/g,'<u>').replace(/&lt;\/u&gt;/g,'</u>');
+  s=s.replace(/\*\*([^*]+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+?)\*/g,'$1<i>$2</i>').replace(/~~(.+?)~~/g,'<s>$1</s>');
+  s=s.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g,(m,t,u)=>/^(https?:|mailto:)/i.test(u.replace(/&amp;/g,'&'))?'<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>':m);
+  return s.replace(/\u0001(\d+)\u0002/g,(m,i)=>keep[+i]);
+}
+function mdToEditor(md){
+  const lines=(md||'').split('\n'),html=[];const stack=[];
+  const close=to=>{while(stack.length>to){const s=stack.pop();html.push('</li></'+s.tag+'>')}};
+  for(const raw of lines){
+    let m;
+    if((m=raw.match(/^(\s*)(?:([-*])\s\[([ xX])\]|([-*])|(\d+)\.)\s(.*)$/))){
+      const depth=Math.floor(m[1].replace(/\t/g,'  ').length/2),chk=m[3]!=null,tag=m[5]?'ol':'ul',cls=chk?' class="check"':'';
+      if(stack.length>depth+1)close(depth+1);
+      if(stack.length===depth+1&&(stack[depth].tag!==tag||stack[depth].chk!==chk)){close(depth)}
+      if(stack.length===depth+1){html.push('</li>')}
+      else{while(stack.length<depth+1){html.push('<'+tag+cls+'>');stack.push({tag,chk})}}
+      html.push('<li'+(chk&&/x/i.test(m[3])?' class="done"':'')+'>'+(inlineHtml(m[6])||'<br>'));
+      continue;
+    }
+    close(0);
+    if((m=raw.match(/^(#{1,3})\s(.*)$/))){const h='h'+m[1].length;html.push('<'+h+'>'+(inlineHtml(m[2])||'<br>')+'</'+h+'>');continue}
+    if((m=raw.match(/^!\[([^\]]*)\]\(img:([\w.-]+)\)\s*$/))){html.push(figHtml(m[2],m[1]));continue}
+    if((m=raw.match(/^>\s?(.*)$/))){html.push('<blockquote>'+(inlineHtml(m[1])||'<br>')+'</blockquote>');continue}
+    if(/^---\s*$/.test(raw)){html.push('<hr>');continue}
+    html.push('<p>'+(inlineHtml(raw)||'<br>')+'</p>');
+  }
+  close(0);
+  return html.join('')||'<p><br></p>';
+}
+const figHtml=(k,cap)=>'<figure contenteditable="false"><img data-img="'+esc(k)+'" alt=""><figcaption contenteditable="true" data-ph="Add a caption">'+esc(cap||'')+'</figcaption></figure>';
+function hydrateNote(){ned.querySelectorAll('img[data-img]:not([src])').forEach(async im=>{const u=await imgURL(im.dataset.img);if(u)im.src=u;else{im.alt='Photo not on this device yet';im.classList.add('missing')}})}
+/* ---- the list ---- */
+function visibleNotes(){
+  const q=NA.q.trim().toLowerCase();
+  return store.notes.filter(n=>{
+    if(NA.folder==='\u0000trash')return!!n.deleted;if(n.deleted)return false;
+    if(NA.folder&&n.folder!==NA.folder)return false;
+    return!q||(n.md||'').toLowerCase().includes(q);
+  }).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||b.updated-a.updated);
+}
+function renderNoteList(){
+  const sel=$('nFolderSel'),mv=$('nMove');
+  const opts=[['','All notes ('+store.notes.filter(n=>!n.deleted).length+')'],...store.noteFolders.map(f=>[f,f+' ('+store.notes.filter(n=>!n.deleted&&n.folder===f).length+')'])];
+  const del=store.notes.filter(n=>n.deleted).length;if(del)opts.push(['\u0000trash','Recently deleted ('+del+')']);
+  sel.innerHTML=opts.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');sel.value=NA.folder;if(sel.value!==NA.folder){NA.folder='';sel.value=''}
+  mv.innerHTML='<option value="">Notes</option>'+store.noteFolders.map(f=>'<option value="'+esc(f)+'">'+esc(f)+'</option>').join('');
+  const list=visibleNotes();let h='',pinHead=false,restHead=false;
+  list.forEach(n=>{
+    if(n.pinned&&!pinHead&&!n.deleted){h+='<div class="nsec">Pinned</div>';pinHead=true}
+    if(!n.pinned&&pinHead&&!restHead){h+='<div class="nsec">Notes</div>';restHead=true}
+    const im=noteImgs(n)[0];
+    h+='<button type="button" role="listitem" class="nitem'+(n.id===NA.cur?' on':'')+'" data-id="'+n.id+'"><span class="nit">'+(n.pinned?'<span class="npin" aria-label="Pinned">●</span>':'')+esc(noteTitle(n))+'</span>'+
+      '<span class="nis"><span class="nid">'+noteDate(n.updated)+'</span>'+esc(notePreview(n))+'</span>'+(n.folder&&!NA.folder?'<span class="nif">'+esc(n.folder)+'</span>':'')+
+      (im?'<img class="nthumb" data-img="'+esc(im)+'" alt="">':'')+'</button>';
+  });
+  if(!list.length)h='<div class="nnone">'+(NA.q?'No notes match':NA.folder==='\u0000trash'?'Nothing deleted':'No notes yet')+'</div>';
+  nItems.innerHTML=h;
+  nItems.querySelectorAll('img.nthumb').forEach(async im=>{const u=await imgURL(im.dataset.img);if(u)im.src=u;else im.remove()});
+}
+/* ---- opening, editing and saving a note ---- */
+function showNote(id,focus){
+  flushNote();
+  const n=noteById(id);NA.cur=n?n.id:null;store.noteCur=NA.cur;
+  $('nEmpty').hidden=!!n;ned.hidden=!n;nPlain.hidden=true;$('nTools').hidden=!n;$('nMore').disabled=!n;
+  $('nPin').disabled=$('nDel').disabled=$('nMove').disabled=!n;
+  if(n){
+    const plain=n.type==='plain';
+    ned.hidden=plain;nPlain.hidden=!plain;$('nTools').hidden=plain;
+    if(plain){nPlain.value=n.md||'';nPlain.readOnly=!!n.deleted;ned.innerHTML=''}
+    else{ned.innerHTML=mdToEditor(n.md);hydrateNote();markBlank()}
+    ned.contentEditable=n.deleted?'false':'true';
+    $('nWrap').classList.toggle('lnum',!!n.lines);requestAnimationFrame(paintNums);
+    $('nDate').textContent=n.deleted?'Deleted · tap Restore':noteDate(n.updated);
+    $('nPin').setAttribute('aria-pressed',String(!!n.pinned));$('nMove').value=n.folder||'';
+    $('nDel').title=n.deleted?'Restore':'Delete note';$('nDel').classList.toggle('restore',!!n.deleted);
+    if(focus&&n.type==='plain'){nPlain.focus();nPlain.setSelectionRange(nPlain.value.length,nPlain.value.length)}
+    else if(focus){ned.focus();const r=document.createRange();r.selectNodeContents(ned.lastChild||ned);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+  }else $('nDate').textContent='';
+  napp.classList.toggle('editing',!!n);
+  renderNoteList();
+}
+/* keep the editor's blocks flat: no lists or paragraphs inside a paragraph */
+const BLK=/^(UL|OL|P|H1|H2|H3|FIGURE|BLOCKQUOTE|DIV|HR)$/;
+function nNorm(){
+  const sel=getSelection(),an=sel.anchorNode,ao=sel.anchorOffset;let moved=false;
+  [...ned.children].forEach(c=>{
+    if(!(c.tagName==='P'||c.tagName==='DIV')||![...c.children].some(x=>BLK.test(x.tagName)))return;
+    let run=null;const out=[];
+    [...c.childNodes].forEach(x=>{if(x.nodeType===1&&BLK.test(x.tagName)){run=null;out.push(x)}else{if(x.nodeType===3&&!x.nodeValue.trim()&&!run)return;if(!run){run=document.createElement('p');out.push(run)}run.append(x)}});
+    c.replaceWith(...out);moved=true;
+  });
+  [...ned.childNodes].forEach(x=>{if(x.nodeType===3){if(x.nodeValue.trim()){const p=document.createElement('p');x.replaceWith(p);p.append(x);moved=true}else x.remove()}});
+  if(moved&&an&&an.isConnected&&ned.contains(an)){try{const r=document.createRange();r.setStart(an,Math.min(ao,an.nodeType===3?an.length:an.childNodes.length));r.collapse(true);sel.removeAllRanges();sel.addRange(r)}catch(e){}}
+}
+function markBlank(){ned.classList.toggle('blank',!ned.textContent.trim()&&!ned.querySelector('figure,li'))}
+function flushNote(){
+  if(!NA.saveT)return;clearTimeout(NA.saveT);NA.saveT=0;
+  const n=noteById(NA.cur);if(!n)return;
+  const md=n.type==='plain'?nPlain.value.replace(/\s+$/,''):editorToMd(ned);if(md===n.md)return;
+  n.md=md;n.updated=Date.now();save();
+}
+function noteChanged(){const n=noteById(NA.cur);if(!(n&&n.type==='plain')){nNorm();markBlank()}paintNumsSoon();clearTimeout(NA.saveT);NA.saveT=setTimeout(()=>{NA.saveT=1;flushNote();renderNoteList();$('nDate').textContent=noteDate(Date.now())},400)}
+function newNote(){
+  flushNote();
+  const n={id:uid(),md:'',folder:NA.folder&&NA.folder!=='\u0000trash'?NA.folder:'',pinned:false,created:Date.now(),updated:Date.now()};
+  store.notes.unshift(n);if(NA.folder==='\u0000trash')NA.folder='';NA.q='';$('nSearch').value='';save();
+  showNote(n.id,true);
+}
+/* the formatting buttons */
+function nBlockOf(node){while(node&&node!==ned&&!(node.parentNode===ned))node=node.parentNode;return node&&node!==ned?node:null}
+function curLi(){let x=getSelection().anchorNode;while(x&&x!==ned){if(x.tagName==='LI')return x;x=x.parentNode}return null}
+function nFmt(f){
+  if(ned.contentEditable!=='true')return;
+  ned.focus();
+  if(f==='title'){document.execCommand('formatBlock',false,'h1')}
+  else if(f==='h2'){document.execCommand('formatBlock',false,'h2')}
+  else if(f==='p'){const li=curLi();if(li){const l=li.parentNode;document.execCommand(l.tagName==='OL'?'insertOrderedList':'insertUnorderedList')}document.execCommand('formatBlock',false,'p')}
+  else if(f==='ul'||f==='ol'||f==='check'){
+    const li=curLi(),l=li&&li.parentNode;
+    if(f==='check'){
+      if(l&&l.tagName==='UL'&&l.classList.contains('check')){document.execCommand('insertUnorderedList')}
+      else{if(!(l&&l.tagName==='UL'))document.execCommand('insertUnorderedList');const nl=curLi();if(nl)nl.parentNode.classList.add('check')}
+    }else{
+      if(l&&l.classList.contains('check')&&f==='ul'){l.classList.remove('check')}
+      else document.execCommand(f==='ul'?'insertUnorderedList':'insertOrderedList');
+      const nl=curLi();if(nl&&f==='ol')nl.parentNode.classList.remove('check');
+    }
+  }
+  else if(f==='photo'){const i=$('nImgInput');i.value='';i.click();return}
+  else document.execCommand(f);
+  nNorm();noteChanged();paintTools();
+}
+function paintTools(){
+  const st=k=>{try{return document.queryCommandState(k)}catch(e){return false}};
+  const li=curLi(),b=nBlockOf(getSelection().anchorNode);
+  $('nTools').querySelectorAll('button').forEach(x=>{const f=x.dataset.f;let on=false;
+    if(['bold','italic','underline','strikeThrough'].includes(f))on=st(f);
+    else if(f==='check')on=!!(li&&li.parentNode.classList.contains('check'));
+    else if(f==='ul')on=!!(li&&li.parentNode.tagName==='UL'&&!li.parentNode.classList.contains('check'));
+    else if(f==='ol')on=!!(li&&li.parentNode.tagName==='OL');
+    else if(f==='title')on=!!(b&&b.tagName==='H1');else if(f==='h2')on=!!(b&&b.tagName==='H2');
+    x.classList.toggle('on',on)});
+}
+$('nTools').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('nTools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)nFmt(b.dataset.f)});
+document.addEventListener('selectionchange',()=>{if(NA.open&&ned.contains(getSelection().anchorNode))paintTools()});
+/* typing: Markdown shortcuts at the start of a line (# , ## , - , 1. , [] ), Tab to indent a list, a ticked line stays ticked */
+ned.addEventListener('input',noteChanged);
+ned.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Tab'&&curLi()){e.preventDefault();document.execCommand(e.shiftKey?'outdent':'indent');
+    /* an indented item under a checklist stays a checklist item */
+    const li=curLi();if(li){const l=li.parentNode,up=l.parentNode&&l.parentNode.closest&&l.parentNode.closest('ul,ol');if(up&&up!==l&&up.classList.contains('check')&&l.tagName==='UL')l.classList.add('check')}
+    noteChanged();return}
+  if(e.key===' '){
+    const s=getSelection();if(!s.isCollapsed)return;const blk=nBlockOf(s.anchorNode);if(!blk||blk.tagName==='FIGURE')return;
+    const before=(()=>{const r=document.createRange();r.setStart(blk,0);r.setEnd(s.anchorNode,s.anchorOffset);return r.toString()})();
+    const map={'#':'title','##':'h2','###':'h2','-':'ul','*':'ul','1.':'ol','[]':'check','[ ]':'check'};
+    const f=map[before];if(!f||curLi()&&f!=='check')return;
+    e.preventDefault();
+    const r=document.createRange();r.setStart(blk,0);r.setEnd(s.anchorNode,s.anchorOffset);s.removeAllRanges();s.addRange(r);document.execCommand('delete');
+    nFmt(f);return;
+  }
+  if(e.key==='Enter'&&!e.shiftKey){
+    /* a new line under a ticked item starts unticked; leaving a heading goes back to body text */
+    const b0=nBlockOf(getSelection().anchorNode),wasH=!!(b0&&/^H[1-3]$/.test(b0.tagName));
+    setTimeout(()=>{const li=curLi();if(li&&!li.textContent.trim())li.classList.remove('done');const b=nBlockOf(getSelection().anchorNode);if(wasH&&b&&b!==b0&&/^H[1-3]$/.test(b.tagName)&&!b.textContent.trim())document.execCommand('formatBlock',false,'p');noteChanged()},0);
+  }
+});
+/* tap the round box to tick an item off */
+ned.addEventListener('click',e=>{
+  const li=e.target.closest&&e.target.closest('ul.check>li');
+  if(li&&ned.contentEditable==='true'){const r=li.getBoundingClientRect();if(e.clientX-r.left<28){e.preventDefault();li.classList.toggle('done');noteChanged();return}}
+  const im=e.target.closest&&e.target.closest('figure img[data-img]');if(im)viewNoteImage(im);
+});
+ned.addEventListener('paste',e=>{
+  const cd=e.clipboardData;if(!cd)return;
+  const fs=[...(cd.files||[])].filter(f=>/^image\//.test(f.type));
+  e.preventDefault();
+  if(fs.length){addNotePhotos(fs);return}
+  const t=cd.getData('text/plain');if(t)document.execCommand('insertText',false,t);
+});
+ned.addEventListener('drop',e=>{const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addNotePhotos(fs)}});
+$('nImgInput').addEventListener('change',e=>{const fs=[...(e.target.files||[])];if(fs.length)addNotePhotos(fs)});
+async function addNotePhotos(files){
+  if(!NA.cur)return;
+  const s=getSelection();let blk=s.rangeCount&&ned.contains(s.anchorNode)?nBlockOf(s.anchorNode):null;
+  for(const f of files){
+    let b;try{b=await shrinkImage(f)}catch(e){toast("Couldn't read that photo");continue}
+    const k=uid()+'.jpg';await IDB.set(k,b);
+    const t=document.createElement('div');t.innerHTML=figHtml(k,'');const fig=t.firstChild;
+    if(blk&&blk.parentNode===ned){if(!blk.textContent.trim()&&!blk.querySelector('img'))blk.replaceWith(fig);else blk.after(fig)}else ned.append(fig);
+    blk=fig;
+  }
+  const p=document.createElement('p');p.innerHTML='<br>';blk.after(p);
+  const r=document.createRange();r.setStart(p,0);r.collapse(true);s.removeAllRanges();s.addRange(r);
+  hydrateNote();noteChanged();
+}
+/* photos open in the viewer: pinch or scroll to zoom, Draw to draw on them, a caption under them */
+function noteImgNode(){
+  const figs=()=>[...ned.querySelectorAll('figure')];
+  return{id:'note',get text(){return figs().map(f=>'!['+((f.querySelector('figcaption')||{}).textContent||'')+'](img:'+f.querySelector('img').dataset.img+')').join(' ')},
+    set text(s){const want=[...s.matchAll(/!\[([^\]]*)\]\(img:([\w.-]+)\)/g)].map(m=>({c:m[1],k:m[2]}));const fs=figs();
+      if(want.length===fs.length)fs.forEach((f,i)=>{const im=f.querySelector('img');if(im.dataset.img!==want[i].k){im.dataset.img=want[i].k;im.removeAttribute('src')}const fc=f.querySelector('figcaption');if(fc.textContent!==want[i].c)fc.textContent=want[i].c});
+      else{const keep=new Set(want.map(w=>w.k));fs.forEach(f=>{if(!keep.has(f.querySelector('img').dataset.img))f.remove()})}
+      hydrateNote();NA.saveT=1;flushNote();renderNoteList()}};
+}
+function viewNoteImage(im){
+  const keys=[...ned.querySelectorAll('figure img[data-img]')].map(x=>x.dataset.img);
+  viewing={id:'note',note:noteImgNode(),keys,i:Math.max(0,keys.indexOf(im.dataset.img))};
+  showViewing();openModal($('imgModal'));
+}
+/* ---- the list, the buttons ---- */
+nItems.addEventListener('click',e=>{const b=e.target.closest('.nitem');if(b)showNote(b.dataset.id,false)});
+$('nNew').addEventListener('click',newNote);$('nEmptyNew').addEventListener('click',newNote);
+$('nBack').addEventListener('click',()=>{flushNote();napp.classList.remove('editing');NA.cur=null;renderNoteList()});
+$('nSearch').addEventListener('input',e=>{NA.q=e.target.value;renderNoteList()});
+$('nFolderSel').addEventListener('change',e=>{flushNote();NA.folder=e.target.value;renderNoteList()});
+$('nNewFolder').addEventListener('click',()=>{const b=$('nFolderNew');b.hidden=!b.hidden;if(!b.hidden)$('nFolderName').focus()});
+function nAddFolder(){const v=$('nFolderName').value.trim().replace(/[\\/]/g,'-');if(!v)return;if(!store.noteFolders.includes(v))store.noteFolders.push(v);store.noteFolders.sort((a,b)=>a.localeCompare(b));$('nFolderName').value='';$('nFolderNew').hidden=true;NA.folder=v;save();renderNoteList();toast('Folder '+v+' added')}
+$('nFolderAdd').addEventListener('click',nAddFolder);
+$('nFolderName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nAddFolder()}if(e.key==='Escape'){$('nFolderNew').hidden=true}e.stopPropagation()});
+$('nMove').addEventListener('change',e=>{const n=noteById(NA.cur);if(!n)return;flushNote();n.folder=e.target.value;n.updated=Date.now();save();renderNoteList();toast(n.folder?'Moved to '+n.folder:'Moved to Notes')});
+$('nPin').addEventListener('click',()=>{const n=noteById(NA.cur);if(!n)return;n.pinned=!n.pinned;n.updated=Date.now();save();$('nPin').setAttribute('aria-pressed',String(n.pinned));renderNoteList()});
+$('nDel').addEventListener('click',()=>{
+  const n=noteById(NA.cur);if(!n)return;flushNote();
+  if(n.deleted){delete n.deleted;n.updated=Date.now();save();showNote(n.id);toast('Note restored');return}
+  /* deleted notes wait 30 days in Recently deleted, and leave GitHub straight away */
+  n.deleted=Date.now();if(n.gh){(store.noteTrash=store.noteTrash||[]).push({path:n.gh.path});n.gh=null}
+  save();NA.cur=null;showNote(null);napp.classList.remove('editing');toast('Moved to Recently deleted');
+});
+/* ---- opening and closing the Notes app from the switch ---- */
+function openNotes(){
+  if(state.q){state.q='';searchEl.value=''}
+  NA.open=true;store.notesOpen=true;document.body.classList.add('notesapp');napp.hidden=false;
+  const cut=Date.now()-30*864e5,before=store.notes.length;store.notes=store.notes.filter(n=>!n.deleted||n.deleted>cut);if(store.notes.length!==before)save();
+  syncSwitch();
+  const wide=matchMedia('(min-width:761px)').matches;
+  const pick=noteById(store.noteCur)&&!noteById(store.noteCur).deleted?store.noteCur:(wide&&visibleNotes()[0]?visibleNotes()[0].id:null);
+  showNote(pick,false);if(!wide)napp.classList.remove('editing');
+}
+function closeNotes(){flushNote();NA.open=false;store.notesOpen=false;document.body.classList.remove('notesapp');napp.hidden=true;save()}
+function notesInit(){
+  store.notes=store.notes||[];store.noteFolders=store.noteFolders||[];
+  if(store.notesOpen)openNotes();
+}
+/* ---- Notes on GitHub: each note is a Markdown file under .notes/ (a folder per notes folder) ---- */
+const NOTES_DIR='.notes';
+const notePath=(n,i)=>pre()+NOTES_DIR+'/'+(n.folder?safeName(n.folder)+'/':'')+safeName(noteTitle(n))+(i>1?' '+i:'')+'.md';
+const notePathOK=(n,p)=>p===notePath(n)||p.replace(/ \d+\.md$/,'.md')===notePath(n);
+const noteText=n=>'---\nid: '+n.id+'\npinned: '+!!n.pinned+'\ncreated: '+n.created+'\nupdated: '+n.updated+(n.type==='plain'?'\ntype: plain':'')+(n.lines?'\nlines: true':'')+'\n---\n'+(n.md||'')+'\n';
+function parseNoteFile(p,text){
+  const m=text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/),f={};
+  if(m)m[1].split(/\r?\n/).forEach(l=>{const x=l.match(/^(\w+):\s*(.*)$/);if(x)f[x[1]]=x[2].trim()});
+  const rel=p.slice((pre()+NOTES_DIR+'/').length).split('/');
+  let folder='';if(rel.length===2){folder=store.noteFolders.find(x=>safeName(x).toLowerCase()===rel[0].toLowerCase())||rel[0]}
+  const t=Date.now();
+  return{id:f.id||uid(),md:(m?text.slice(m[0].length):text).replace(/\s+$/,''),folder,pinned:f.pinned==='true',...(f.type==='plain'?{type:'plain'}:{}),...(f.lines==='true'?{lines:true}:{}),created:+f.created||t,updated:+f.updated||t};
+}
+function notesPending(){return(store.notes||[]).some(n=>!n.deleted&&(n.md||'').trim()&&(!n.gh||n.gh.text!==noteText(n)||!notePathOK(n,n.gh.path)))||!!(store.noteTrash&&store.noteTrash.length)}
+async function syncNotes(remote){
+  flushNote();
+  store.notes=store.notes||[];store.noteFolders=store.noteFolders||[];store.noteTrash=store.noteTrash||[];
+  let changed=false;
+  while(store.noteTrash.length){const t=store.noteTrash[0];if(remote.has(t.path)&&!store.notes.some(n=>n.gh&&n.gh.path===t.path)){await delFile(t.path,remote.get(t.path));remote.delete(t.path)}store.noteTrash.shift()}
+  const used=new Set(),copies=[],drop=[];
+  for(const n of store.notes){
+    if(n.deleted)continue;
+    if(n.gh){
+      const k=n.gh,rsha=remote.get(k.path);
+      if(rsha===undefined){
+        /* deleted on another device and not touched here: delete it here too */
+        if(noteText(n)===k.text&&notePathOK(n,k.path)){drop.push(n);continue}
+        n.gh=null;
+      }else{
+        remote.delete(k.path);used.add(k.path);
+        if(rsha!==k.sha){
+          const f=await getFile(k.path);
+          if(f){
+            const r=parseNoteFile(k.path,f.text);
+            if(noteText(n)===k.text&&notePathOK(n,k.path)){Object.assign(n,{md:r.md,pinned:r.pinned,updated:r.updated,folder:r.folder});if(r.type)n.type=r.type;else delete n.type;n.lines=!!r.lines;n.gh={path:k.path,sha:f.sha,text:noteText(n)};changed=true;continue}
+            if(r.md!==n.md){r.id=uid();r.md=r.md.replace(/^([^\n]*)/,(m,a)=>(a||'Note')+' (other device)');copies.push(r)}
+            k.sha=f.sha;
+          }
+        }
+      }
+    }
+    if(!(n.md||'').trim()&&!n.gh)continue;
+    const text=noteText(n);
+    if(n.gh&&n.gh.text===text&&notePathOK(n,n.gh.path)){used.add(n.gh.path);continue}
+    let p=n.gh&&notePathOK(n,n.gh.path)?n.gh.path:null;
+    for(let i=1;!p;i++){
+      const q=notePath(n,i);
+      if(used.has(q))continue;
+      if(remote.has(q)){
+        /* the same note already up there (first sync from a second device) */
+        const f=await getFile(q);const r=f&&parseNoteFile(q,f.text);
+        if(r&&(r.id===n.id||r.md===n.md)){remote.delete(q);if(n.gh&&n.gh.path!==q)await delFile(n.gh.path,n.gh.sha);n.gh={path:q,sha:f.sha,text:f.text};p=q;break}
+        continue;
+      }
+      p=q;
+    }
+    used.add(p);
+    if(n.gh&&n.gh.path===p&&n.gh.text===text)continue;
+    const old=n.gh;
+    const sha=await putFile(p,text,old&&old.path===p?old.sha:undefined);
+    if(old&&old.path!==p)await delFile(old.path,old.sha);
+    n.gh={path:p,sha,text};
+  }
+  if(drop.length){store.notes=store.notes.filter(n=>!drop.includes(n));changed=true}
+  for(const [p] of remote){
+    const f=await getFile(p);if(!f)continue;
+    const r=parseNoteFile(p,f.text);if(store.notes.some(x=>x.id===r.id))r.id=uid();
+    r.gh={path:p,sha:f.sha,text:f.text};store.notes.push(r);changed=true;
+    if(r.folder&&!store.noteFolders.includes(r.folder))store.noteFolders.push(r.folder);
+  }
+  if(copies.length){copies.forEach(c=>{store.notes.push(c);if(c.folder&&!store.noteFolders.includes(c.folder))store.noteFolders.push(c.folder)});changed=true}
+  if(changed&&NA.open){if(document.activeElement===ned||ned.contains(document.activeElement))renderNoteList();else showNote(NA.cur&&noteById(NA.cur)?NA.cur:null)}
+}
 
-load();loadCfg();v2Welcome();render();saveNow();if(fromV1)setTimeout(()=>toast('Your Tallyline v1 notes were copied into v2'),600);if(gh.cfg)sync();
+/* ---- simple notes (plain text), line numbers ---- */
+const nPlain=$('notePlain'),nGut=$('nGut'),nMirror=$('nMirror');
+function growPlain(){nPlain.style.height='auto';nPlain.style.height=Math.max(nPlain.scrollHeight,200)+'px'}
+nPlain.addEventListener('input',()=>{growPlain();noteChanged()});
+nPlain.addEventListener('keydown',e=>{
+  if(e.key==='Tab'){e.preventDefault();document.execCommand('insertText',false,'\t')}
+  e.stopPropagation();
+});
+let numsT=0;function paintNumsSoon(){cancelAnimationFrame(numsT);numsT=requestAnimationFrame(paintNums)}
+function paintNums(){
+  const n=noteById(NA.cur),on=!!(n&&n.lines);
+  if(n&&n.type==='plain')growPlain();
+  if(!on){if(nGut.childElementCount)nGut.innerHTML='';return}
+  const W=$('nWrap'),wr=W.getBoundingClientRect(),h=[];
+  if(n.type==='plain'){
+    /* measure each line as it wraps, with a copy of the text box */
+    const cs=getComputedStyle(nPlain);
+    nMirror.style.width=nPlain.clientWidth+'px';nMirror.style.font=cs.font;nMirror.style.padding=cs.padding;nMirror.style.tabSize=cs.tabSize;nMirror.style.letterSpacing=cs.letterSpacing;
+    const ls=nPlain.value.split('\n');nMirror.innerHTML=ls.map(l=>'<div>'+(esc(l)||'\u200b')+'</div>').join('');
+    const top0=nPlain.offsetTop+parseFloat(cs.paddingTop),lh=parseFloat(cs.lineHeight)||24;
+    [...nMirror.children].forEach((d,i)=>h.push('<span style="top:'+(top0+d.offsetTop-nMirror.children[0].offsetTop)+'px;height:'+lh+'px;line-height:'+lh+'px">'+(i+1)+'</span>'));
+  }else{
+    let i=0;
+    ned.querySelectorAll(':scope>:not(ul):not(ol),li').forEach(el=>{
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el),lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.5;
+      const top=el.tagName==='FIGURE'?r.top-wr.top:r.top-wr.top+parseFloat(cs.paddingTop||0);
+      h.push('<span style="top:'+top+'px;height:'+lh+'px;line-height:'+lh+'px">'+(++i)+'</span>');
+    });
+  }
+  nGut.innerHTML=h.join('');
+}
+window.addEventListener('resize',()=>{if(NA.open)paintNumsSoon()});
+/* turning a note plain or rich keeps the words */
+function mdToPlain(md){
+  const t=document.createElement('div');t.innerHTML=mdToEditor(md);
+  return(md||'').split('\n').map(l=>{
+    let m;const ind=(l.match(/^\s*/)||[''])[0];
+    const strip=x=>{const d=document.createElement('div');d.innerHTML=inlineHtml(x);return d.textContent};
+    if((m=l.match(/^\s*#{1,3}\s(.*)$/)))return strip(m[1]);
+    if((m=l.match(/^\s*[-*]\s\[([ xX])\]\s(.*)$/)))return ind+(/x/i.test(m[1])?'[x] ':'[ ] ')+strip(m[2]);
+    if((m=l.match(/^\s*([-*]|\d+\.)\s(.*)$/)))return ind+(m[1]==='*'?'-':m[1])+' '+strip(m[2]);
+    if((m=l.match(/^!\[([^\]]*)\]\(img:[^)]*\)/)))return'[Photo'+(m[1]?': '+m[1]:'')+']';
+    return strip(l);
+  }).join('\n').replace(/<br>/g,'\n');
+}
+function plainToMd(t){return(t||'').split('\n').map(l=>{
+  const m=l.match(/^(\s*)\[([ xX])\]\s(.*)$/);if(m)return m[1].replace(/\t/g,'  ')+'- ['+m[2]+'] '+mdEsc(m[3]);
+  const b=l.match(/^(\s*)(-|\d+\.)\s(.*)$/);if(b)return b[1].replace(/\t/g,'  ')+b[2]+' '+mdEsc(b[3]);
+  return mdEsc(l).replace(/^(#{1,3}\s|>\s?)/,'\\$1');
+}).join('\n')}
+function setNoteMenu(on){$('nMenu').hidden=!on;$('nMore').setAttribute('aria-expanded',String(on));
+  const n=noteById(NA.cur);if(on&&n){$('nPlainBtn').setAttribute('aria-pressed',String(n.type==='plain'));$('nLinesBtn').setAttribute('aria-pressed',String(!!n.lines))}}
+$('nMore').addEventListener('click',()=>setNoteMenu($('nMenu').hidden));
+document.addEventListener('pointerdown',e=>{if(!$('nMenu').hidden&&!$('nMenu').contains(e.target)&&!$('nMore').contains(e.target))setNoteMenu(false)});
+$('nPlainBtn').addEventListener('click',()=>{
+  const n=noteById(NA.cur);if(!n||n.deleted)return;flushNote();
+  if(n.type==='plain'){n.md=plainToMd(n.md);delete n.type;toast('Rich text note')}
+  else{if(noteImgs(n).length&&!confirm('A simple note keeps only the words. Photos in this note will be left out. Go ahead?'))return;n.md=mdToPlain(n.md);n.type='plain';toast('Simple note: plain text only')}
+  n.updated=Date.now();save();setNoteMenu(false);showNote(n.id,true);
+});
+$('nLinesBtn').addEventListener('click',()=>{const n=noteById(NA.cur);if(!n)return;n.lines=!n.lines;n.updated=Date.now();save();$('nWrap').classList.toggle('lnum',n.lines);$('nLinesBtn').setAttribute('aria-pressed',String(n.lines));paintNums()});
+/* ---- export: PDF, Markdown, LaTeX, plain text ---- */
+function noteFileName(n,ext){return safeName(noteTitle(n)).replace(/[\s]+/g,' ')+ext}
+function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function blobData(b){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res('');r.readAsDataURL(b)})}
+async function mdForExport(n){
+  if(n.type==='plain')return n.md;
+  let md=n.md||'';
+  /* photos go inside the file, so the Markdown opens anywhere */
+  for(const k of noteImgs(n)){let b=await IDB.get(k);if(!b&&typeof remoteImg==='function'){try{b=await remoteImg(k)}catch(e){}}
+    const d=b?await blobData(b):'';md=md.split('(img:'+k+')').join('('+(d||k)+')')}
+  /* proper Markdown: the title as a heading and a blank line between blocks */
+  const L=md.split('\n'),isList=l=>/^\s*([-*]|\d+\.)\s/.test(l),out=[];
+  const fi=L.findIndex(l=>l.trim());if(fi>=0&&!/^#{1,3}\s/.test(L[fi]))L[fi]='# '+L[fi];
+  L.forEach((l,i)=>{if(i&&l.trim()&&out.length&&out[out.length-1].trim()&&!(isList(l)&&isList(L[i-1])))out.push('');if(l.trim()||out.length&&out[out.length-1].trim())out.push(l)});
+  return out.join('\n').replace(/<br>/g,'  \n');
+}
+const texEsc=s=>s.replace(/\\/g,'\u0000').replace(/([#$%&_{}])/g,'\\$1').replace(/~/g,'\\textasciitilde{}').replace(/\^/g,'\\textasciicircum{}').replace(/\u0000/g,'\\textbackslash{}');
+function texInline(md){
+  const keep=[];const hold=x=>{keep.push(x);return'\u0001'+(keep.length-1)+'\u0002'};
+  let s=md.replace(/\\([\\*~`\[\]])/g,(m,c)=>hold(texEsc(c)));
+  s=s.replace(/`([^`]+)`/g,(m,x)=>hold('\\texttt{'+texEsc(x)+'}'));
+  s=s.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g,(m,t,u)=>hold('\\href{'+u.replace(/([#%])/g,'\\$1')+'}{'+texEsc(t)+'}'));
+  s=texEsc(s).replace(/<br>/g,'\\\\ ').replace(/<u>/g,'\\uline{').replace(/<\/u>/g,'}');
+  s=s.replace(/\*\*([^*]+?)\*\*/g,'\\textbf{$1}').replace(/(^|[^*])\*([^*]+?)\*/g,'$1\\emph{$2}').replace(/\\textasciitilde\{\}\\textasciitilde\{\}(.+?)\\textasciitilde\{\}\\textasciitilde\{\}/g,'\\sout{$1}');
+  return s.replace(/\u0001(\d+)\u0002/g,(m,i)=>keep[+i]);
+}
+function noteToTex(n){
+  const out=['\\documentclass[11pt]{article}','\\usepackage[utf8]{inputenc}','\\usepackage[T1]{fontenc}','\\usepackage[margin=2.2cm]{geometry}','\\usepackage{graphicx,hyperref,amssymb,enumitem}','\\usepackage[normalem]{ulem}','\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{6pt}'];
+  if(n.lines)out.push('\\usepackage{lineno}');
+  const title=noteTitle(n);
+  out.push('\\title{'+texEsc(title)+'}','\\date{'+noteDate(n.updated)+'}','\\begin{document}','\\maketitle');
+  if(n.lines)out.push('\\linenumbers');
+  let lines=(n.md||'').split('\n');
+  if(n.type==='plain'){out.push('\\begin{verbatim}',...lines.slice(lines[0]&&lines[0].trim()===title?1:0),'\\end{verbatim}','\\end{document}');return out.join('\n')+'\n'}
+  /* the first line is the title already */
+  const first=lines.findIndex(l=>l.trim());if(first>=0)lines=lines.slice(first+1);
+  const stack=[];const close=to=>{while(stack.length>to)out.push('\\end{'+stack.pop()+'}')};
+  for(const raw of lines){
+    let m;
+    if((m=raw.match(/^(\s*)(?:[-*]\s\[([ xX])\]|([-*])|(\d+)\.)\s(.*)$/))){
+      const d=Math.floor(m[1].length/2),env=m[4]?'enumerate':'itemize';
+      if(stack.length>d+1)close(d+1);
+      if(stack.length===d+1&&stack[d]!==env)close(d);
+      while(stack.length<d+1){out.push('\\begin{'+env+'}');stack.push(env)}
+      out.push('  '.repeat(d+1)+'\\item'+(m[2]!=null?(/x/i.test(m[2])?'[$\\boxtimes$]':'[$\\square$]'):'')+' '+texInline(m[5]));continue;
+    }
+    close(0);
+    if(!raw.trim()){out.push('');continue}
+    if((m=raw.match(/^#\s(.*)$/))){out.push('\\section*{'+texInline(m[1])+'}');continue}
+    if((m=raw.match(/^#{2,3}\s(.*)$/))){out.push('\\subsection*{'+texInline(m[1])+'}');continue}
+    if((m=raw.match(/^!\[([^\]]*)\]\(img:([\w.-]+)\)/))){out.push('\\begin{figure}[h]\\centering','\\IfFileExists{'+m[2]+'}{\\includegraphics[width=.8\\linewidth]{'+m[2]+'}}{\\fbox{Photo '+m[2]+'}}'+(m[1]?'\\caption*{'+texEsc(m[1])+'}':''),'\\end{figure}');continue}
+    if((m=raw.match(/^>\s?(.*)$/))){out.push('\\begin{quote}'+texInline(m[1])+'\\end{quote}');continue}
+    if(/^---\s*$/.test(raw)){out.push('\\noindent\\rule{\\linewidth}{0.4pt}');continue}
+    out.push(texInline(raw)+'\n');
+  }
+  close(0);out.push('\\end{document}');
+  return out.join('\n').replace(/\n{3,}/g,'\n\n')+'\n';
+}
+function printNote(n){
+  const P=$('nPrint');
+  if(n.type==='plain'){P.innerHTML='<pre class="'+(n.lines?'pl':'')+'">'+n.md.split('\n').map(l=>'<span>'+(esc(l)||' ')+'</span>').join('\n')+'</pre>'}
+  else{P.innerHTML='<div class="ned'+(n.lines?' pl':'')+'">'+mdToEditor(n.md)+'</div>';P.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));
+    P.querySelectorAll('img[data-img]').forEach(async im=>{const u=await imgURL(im.dataset.img);if(u)im.src=u});
+    if(n.lines){
+      /* numbers sit in one column on the left, whatever the indent */
+      const box=P.firstChild;P.style.cssText='display:block;position:fixed;left:-10000px;top:0;width:680px;visibility:hidden';
+      const els=[...box.querySelectorAll(':scope>:not(ul):not(ol),li')],x0=box.getBoundingClientRect().left;
+      els.forEach((el,i)=>{const s=document.createElement('span');s.className='pln';s.textContent=i+1;s.style.left=(x0-el.getBoundingClientRect().left)+'px';s.style.top=el.tagName==='FIGURE'?'0':'.15em';el.prepend(s)});
+      P.style.cssText='';
+    }}
+  document.body.classList.add('nprinting');
+  const done=()=>{document.body.classList.remove('nprinting');P.innerHTML='';window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);
+  const t0=document.title;document.title=noteTitle(n);
+  setTimeout(()=>{window.print();document.title=t0},350);
+}
+$('nMenu').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-x]');if(!b)return;const n=noteById(NA.cur);if(!n)return;flushNote();setNoteMenu(false);
+  const x=b.dataset.x;
+  if(x==='pdf'){printNote(n);return}
+  if(x==='md'){saveBlob(new Blob([await mdForExport(n)+'\n'],{type:'text/markdown'}),noteFileName(n,'.md'));return}
+  if(x==='tex'){saveBlob(new Blob([noteToTex(n)],{type:'application/x-tex'}),noteFileName(n,'.tex'));if(noteImgs(n).length)toast('Photos are left as placeholders in the .tex file');return}
+  if(x==='txt'){saveBlob(new Blob([(n.type==='plain'?n.md:mdToPlain(n.md))+'\n'],{type:'text/plain'}),noteFileName(n,'.txt'));return}
+  if(x==='copy'){copy(n.type==='plain'?n.md:n.md.replace(/\]\(img:[^)]*\)/g,'](photo)'),'Markdown')}
+});
+window.__tlNotes={get store(){return store},editorToMd,mdToEditor,NA,noteToTex,mdToPlain,plainToMd};
+
+load();loadCfg();v2Welcome();render();notesInit();saveNow();if(fromV1)setTimeout(()=>toast('Your Tallyline v1 notes were copied into v2'),600);if(gh.cfg)sync();
 })();
 </script>
 </body>
