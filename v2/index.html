@@ -826,6 +826,9 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .ned .ans{color:var(--result);font-weight:600;padding:0 2px;margin-left:1px;border-radius:5px;background:color-mix(in srgb,var(--result) 12%,transparent);white-space:nowrap}
 .tp-body .ans{font-weight:400}
 .ned .ans.off{padding:0;margin:0}
+.hand{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--result);border:1px solid color-mix(in srgb,var(--result) 55%,transparent);border-radius:999px;padding:0 7px;line-height:18px}
+.hto,.hto .tag,.hto .pname{color:var(--danger)!important}
+.hto .tag:hover,.hto .pname:hover{text-decoration-color:var(--danger)}
 </style>
 </head>
 <body>
@@ -2144,7 +2147,7 @@ const typedOnly=q=>/"@[^"]+"/.test(q||'');
 function whoOf(n,q){
   if(typedOnly(q))return'';
   if(!WHO){WHO=new Map();try{callIndex().forEach((x,id)=>WHO.set(id,x.people.slice()));partIndex().forEach((x,id)=>WHO.set(id,(WHO.get(id)||[]).concat(x.p.people)))}catch(e){}}
-  const w=WHO.get(n.id);return w&&w.length?' '+w.map(x=>'@'+String(x).trim().replace(/\s+/g,'_')).join(' '):'';
+  const w=WHO.get(n.id),h=/>>\s*@/.test(n.text||'')?' handover':'';return(w&&w.length?' '+w.map(x=>'@'+String(x).trim().replace(/\s+/g,'_')).join(' '):'')+h;
 }
 /* a fault opened with { on its own line covers the lines after it until a line with just }:
      CR faulty {
@@ -2560,8 +2563,12 @@ function markDuties(only){
    The time and the machine or table are optional; the person needs the @ ---------- */
 const CALL_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
 const ALL_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*@?(all|everyone|everybody|all[ _-]?staff)\s*$/iu;
+const HAND_RE=/^\s*(?:>>\s*)?(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
 function callParse(t){
   if(!t||isQuery(t)||isWalk(t)||looksPart(t))return null;
+  const hm=plain(t).match(HAND_RE);
+  if(hm){const body=hm[2].trim().replace(/^>>\s*/,'').replace(/^(?:in|on|at)\s+(?=[A-Za-z]{0,12}\d)/i,''),c=body.match(/^([A-Za-z]{1,12}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
+    return{time:hm[1]||'',code:c?locUp(c[1]):'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:hm[3].split(/\s*,\s*/).map(x=>x.replace(/^@/,'')),handover:true}}
   const am=plain(t).match(ALL_CALL);
   if(am){const body=am[2].trim(),c=body.match(/^([A-Za-z]{1,12}\d{1,3}|[A-Za-z][A-Za-z0-9]*-[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
     return{time:am[1]||'',code:c?locUp(c[1]):'',table:!!(c&&/^[A-Za-z]/.test(c[1])),fault:c?(c[2]||'').trim():body,people:['*'],all:true}}
@@ -2657,13 +2664,13 @@ function markCallsCore(only){
         const m=cells[i].textContent.trim();
         /* split by area: each machine shows the person who covers it */
         let ppl=x.people;if(x.p.by){const own=Object.keys(x.p.by).filter(k=>x.p.by[k].includes(m));if(own.length)ppl=x.people.filter(w=>own.includes(w.toLowerCase()))}
-        cells[i+1].insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+'"> › '+ppl.map(who).join(x.implied?' / ':', ')+'</span>');
+        cells[i+1].insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+(x.p.handover?' hto':'')+'"> › '+ppl.map(who).join(x.implied?' / ':', ')+'</span>');
       }
       return}
     const p=x.p;
     if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+mchCls(p.code,p.table,x.n)+'">'+esc(p.code)+'</span>':'')+
-      '<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
+      (p.handover?'<span class="hand" title="Handed over">Handover</span>':'')+'<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':p.handover?' class="hto" title="Handed over to"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
   });
   if(only)return;
   list.querySelectorAll('.ccount,.callist').forEach(e=>e.remove());
@@ -2677,13 +2684,13 @@ function markCallsCore(only){
     const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
     const b=document.createElement('button');b.type='button';b.className='ccount';b.dataset.id=n.id;
     const open=openCalls.has(n.id),left=mine.filter(x=>!x.n.done).length;
-    b.textContent=mine.length+(mine.length===1?' call':' calls');b.title=left+' still open. Tap to '+(open?'hide':'list')+' them';b.setAttribute('aria-expanded',String(open));
+    b.textContent=mine.length+(mine.length===1?' call':' calls');const nh=mine.filter(x=>x.p.handover).length;if(nh)b.textContent+=' · '+nh+(nh===1?' handover':' handovers');b.title=left+' still open. Tap to '+(open?'hide':'list')+' them';b.setAttribute('aria-expanded',String(open));
     chips.prepend(b);
     if(open){
       const l=document.createElement('div');l.className='callist';
       mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
       const mineKeys=dp.people.map(personName).map(s=>s.toLowerCase()),codeFor=x=>{if(x.p.by){const c=mineKeys.map(k=>x.p.by[k]).find(Boolean);if(c)return c.join(', ')}return x.p.code};
-      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(codeFor(x))+'</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(codeFor(x))+'</span>':'')+(x.p.handover?'<span class="hand">Handover</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
       nd.querySelector(':scope>.row').after(l);
     }
   });
