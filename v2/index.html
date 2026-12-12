@@ -475,6 +475,8 @@ details.dutysum[open]{gap:6px}
   -webkit-appearance:none;appearance:none;border-radius:0;-webkit-text-fill-color:transparent}
 .calc textarea::selection{background:color-mix(in srgb,var(--accent) 28%,transparent);-webkit-text-fill-color:transparent}
 .calc .cres{position:relative;min-width:0}
+.calc .crm{position:absolute;visibility:hidden;width:max-content;right:0;top:0}
+.calc .crm .cr{position:static;height:auto;width:max-content}
 .calc .cr{position:absolute;right:0;left:0;height:24px;display:flex;justify-content:flex-end;align-items:center;gap:5px}
 .calc .cr .res,.calc .cr .cnt{font-size:12.5px;line-height:20px}
 .calc .cr .res.soft{background:none;color:var(--ink);padding:0 2px;font-weight:500}
@@ -5493,11 +5495,12 @@ function paintCalc(){
       return'<button type="button" class="res'+(r.last?'':' soft')+'" data-raw="'+esc(rawVal(x))+'" title="'+(r.last?'Total of the amounts above':'Running total')+'">'+esc(fmtVal(x))+'</button>'}
     return m&&m.id?calcChip(node(m.id),EV.get(m.id)):''});
   /* the results column is as wide as its widest answer (within reason) */
-  let wide=0;chips.forEach(c=>{if(!c)return;const txt=c.replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').trim();wide=Math.max(wide,txt.length*7.7+(c.includes('class="cnt"')&&c.includes('class="res')?24:16))});
+  /* measured, not guessed: the column fits the widest answer exactly */
+  let wide=0;{const hs=chips.filter(Boolean);if(hs.length){calcRes.innerHTML='<div class="crm">'+hs.map(c=>'<div class="cr">'+c+'</div>').join('')+'</div>';const mm=calcRes.firstChild;wide=Math.ceil(mm.getBoundingClientRect().width);calcRes.innerHTML=''}}
   const box=calcView.clientWidth||600;
   /* line numbers down the left, like Vim's :set number; the cursor's line is lit */
   calcView.style.setProperty('--gw',Math.round(String(Math.max(lines.length,1)).length*7.7+8)+'px');
-  const cw=Math.round(Math.max(56,Math.min(wide+6,box*(box<560?.4:.46))));
+  const cw=Math.round(Math.max(wide?wide+2:0,0)>0?Math.min(wide+2,box*(box<560?.45:.46)):8);
   calcView.style.setProperty('--cw',cw+'px');
   const rows=calcHl.children;let h='';
   chips.forEach((c,i)=>{if(c&&rows[i])h+='<div class="cr" style="top:'+rows[i].offsetTop+'px" data-i="'+i+'">'+c+'</div>'});
