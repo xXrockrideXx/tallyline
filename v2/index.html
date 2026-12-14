@@ -2752,7 +2752,7 @@ function markCallSum(){
     /* a Calls heading with its own calls typed under it and none elsewhere stays as it is */
     if(!all.length&&n.children.length)return;
     const chips=nd.querySelector(':scope>.row .chips');
-    const shut=openCalls.has('sum:'+n.id),nf=all.filter(x=>x.n.done).length;
+    /* folded until you tap the count */ const shut=!openCalls.has('sum:'+n.id),nf=all.filter(x=>x.n.done).length;
     if(chips){const b=document.createElement('button');b.type='button';b.className='ccount acount';b.dataset.sum=n.id;
       b.textContent=all.length+(all.length===1?' call':' calls')+(nf?' · '+nf+' fixed':'');b.title='Tap to '+(shut?'show':'hide')+' the list';b.setAttribute('aria-expanded',String(!shut));chips.prepend(b)}
     if(shut)return;
