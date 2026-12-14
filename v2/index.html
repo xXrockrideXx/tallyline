@@ -2639,8 +2639,10 @@ function callIndexCore(){
           /* the nearest Staff list above: the heading's own duty (Tables), and the areas people cover (floor 1,4,6) */
           if(!looked){looked=true;const key=headKey(h.text);
             for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h);if(dm.length){staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
-          if(staff){const t=unbracket(plain(c.text)),q=t.match(LOOSE_CALL),r=!q&&t.match(TIME_CALL);
-            let who=impl;
+          if(staff){const t=unbracket(plain(c.text));let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
+            let who=impl,pu=null;
+            const pm=q&&/^\d{3,}|\d/.test(q[2])&&(q[3]||'').match(/^[x×*]\s*(\d{1,4})\s+(?:for|on|in)?\s*(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i);
+            if(pm){const pn=q[2].toUpperCase(),qty=+pm[1];pu={items:[{pn,qty}],pn,qty,loc:pm[2],desc:pm[3],people:[]};q=[q[0],q[1],pm[2],pm[3]]}
             /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
             if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
             /* the place counts too: Curve1 goes to whoever has curves, wherever it's written */
@@ -2652,7 +2654,7 @@ function callIndexCore(){
               cov=[...new Set(cov)];const nd=dutyInText(staff,ib.fault+' '+ib.machines.map(m=>m.replace(/\d+$/,'')).join(' '));const ww=nd||(cov.length?cov:who);if(nd)cov=[];
               if(ww&&ww.length)out.set(c.id,{n:c,p:{time:(t.match(/^\s*(\d{1,2}:\d{2})\s/)||[])[1]||'',code:ib.machines.join(', '),by:cov.length?by:null,table:!!ib.table,fault:ib.fault},people:ww,implied:true,h});
             }
-            else if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
+            else if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c),...(pu?{parts:[pu]}:{})},people:who,implied:true,h});
             else if(who&&r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:who,implied:true,h})}
         }
       }
@@ -2685,7 +2687,7 @@ function markCallsCore(only){
     const p=x.p;
     if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+mchCls(p.code,p.table,x.n)+'">'+esc(p.code)+'</span>':'')+
-      (p.handover?'<span class="hand" title="Handed over">Handover</span>':'')+'<span class="cfault">'+esc(p.fault)+'</span><span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':p.handover?' class="hto" title="Handed over to"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
+      (p.handover?'<span class="hand" title="Handed over">Handover</span>':'')+'<span class="cfault">'+esc(p.fault)+'</span>'+((p.parts||[]).length?'<span class="pused">(Parts used: '+p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'<span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':p.handover?' class="hto" title="Handed over to"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
   });
   if(only)return;
   list.querySelectorAll('.ccount,.callist').forEach(e=>e.remove());
