@@ -831,6 +831,10 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .hand{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--result);border:1px solid color-mix(in srgb,var(--result) 55%,transparent);border-radius:999px;padding:0 7px;line-height:18px}
 .hto,.hto .tag,.hto .pname{color:var(--danger)!important}
 .hto .tag:hover,.hto .pname:hover{text-decoration-color:var(--danger)}
+.allcalls .cwhoall{font-weight:600;color:var(--accent)}
+.allcalls .cdone .cwhoall{opacity:.6}
+.allcalls .cby{font-weight:400;color:var(--muted);font-size:12px}
+.allcalls .cnone{color:var(--faint);font-size:13px;padding:4px 2px}
 </style>
 </head>
 <body>
@@ -2659,7 +2663,7 @@ function callIndexCore(){
 }
 const callShort=x=>x.p.code||x.p.fault;
 const openCalls=new Set();
-function markCalls(only){markCallsCore(only);markParts(only)}
+function markCalls(only){markCallsCore(only);markParts(only);if(!only)markCallSum()}
 function markCallsCore(only){
   if(!only||!CALLS)CALLS=callIndex();
   const els=only?[only]:list.querySelectorAll('.txt');
@@ -2706,7 +2710,33 @@ function markCallsCore(only){
     }
   });
 }
+function markCallSum(){
+  list.querySelectorAll('.allcalls,.acount').forEach(e=>e.remove());
+  const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
+  list.querySelectorAll('.node').forEach(nd=>{
+    const n=node(nd.dataset.id);if(!n||!/^\s*calls\s*:?\s*$/i.test(plain(n.text||'')))return;
+    const all=[...CALLS.values()].filter(x=>!under(x.n,n));
+    /* a Calls heading with its own calls typed under it and none elsewhere stays as it is */
+    if(!all.length&&n.children.length)return;
+    const chips=nd.querySelector(':scope>.row .chips');
+    const shut=openCalls.has('sum:'+n.id),nf=all.filter(x=>x.n.done).length;
+    if(chips){const b=document.createElement('button');b.type='button';b.className='ccount acount';b.dataset.sum=n.id;
+      b.textContent=all.length+(all.length===1?' call':' calls')+(nf?' · '+nf+' fixed':'');b.title='Tap to '+(shut?'show':'hide')+' the list';b.setAttribute('aria-expanded',String(!shut));chips.prepend(b)}
+    if(shut)return;
+    const l=document.createElement('div');l.className='callist allcalls';
+    if(!all.length){l.innerHTML='<div class="cnone">No calls yet. Calls are lines like <code>91606 button faulty &gt; @Mbasa</code>, or faults under a heading with a Staff list above.</div>'}
+    else l.innerHTML=all.map(x=>{
+      const who=x.p.by?Object.keys(x.p.by).map(k=>{const nm=x.people.find(w=>w.toLowerCase()===k)||k;return esc(nm)+' <span class="cby">('+x.p.by[k].map(esc).join(', ')+')</span>'}).join(', '):x.people.map(esc).join(x.implied?' / ':', ');
+      return'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+
+      (x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+(x.p.handover?'<span class="hand">Handover</span>':'')+
+      '<span>'+esc(x.p.fault||'')+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+
+      '<span class="darr">›</span><span class="cwhoall'+(x.p.handover?' hto':'')+'">'+who+'</span></button>'}).join('');
+    nd.querySelector(':scope>.row').after(l);
+  });
+}
 list.addEventListener('click',e=>{
+  const s=e.target.closest&&e.target.closest('.acount');
+  if(s){e.preventDefault();e.stopPropagation();const k='sum:'+s.dataset.sum;if(openCalls.has(k))openCalls.delete(k);else openCalls.add(k);markCallSum();return}
   const b=e.target.closest&&e.target.closest('.ccount');
   if(b){e.preventDefault();e.stopPropagation();const id=b.dataset.id;if(openCalls.has(id))openCalls.delete(id);else openCalls.add(id);markDuties();markCalls();return}
   const r=e.target.closest&&e.target.closest('.callrow');
