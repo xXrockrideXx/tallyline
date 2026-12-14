@@ -2639,12 +2639,13 @@ function callIndexCore(){
             let who=impl;
             /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
             if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
-            const named=dutyInText(staff,(q?q[3]:r?r[2]:t)||'');if(named)who=named;
+            /* the place counts too: Curve1 goes to whoever has curves, wherever it's written */
+            const named=dutyInText(staff,(q?q[2].replace(/[\d,\s-]+$/,'')+' '+(q[3]||''):r?r[2]:t)||'');if(named)who=named;
             const ib=!q&&WALKIDS.has(c.id)?walkParse(c.text):null;
             if(ib&&ib.machines.length>1&&ib.fault){
               /* each person gets the machines in their own areas */
               let cov=[];const by={};ib.machines.forEach(m=>{if(/^\d/.test(m)){const area=String(+m[0]);staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who).forEach(w=>{cov.push(w);(by[w.toLowerCase()]=by[w.toLowerCase()]||[]).push(m)})}});
-              cov=[...new Set(cov)];const nd=dutyInText(staff,ib.fault);const ww=nd||(cov.length?cov:who);if(nd)cov=[];
+              cov=[...new Set(cov)];const nd=dutyInText(staff,ib.fault+' '+ib.machines.map(m=>m.replace(/\d+$/,'')).join(' '));const ww=nd||(cov.length?cov:who);if(nd)cov=[];
               if(ww&&ww.length)out.set(c.id,{n:c,p:{time:(t.match(/^\s*(\d{1,2}:\d{2})\s/)||[])[1]||'',code:ib.machines.join(', '),by:cov.length?by:null,table:!!ib.table,fault:ib.fault},people:ww,implied:true,h});
             }
             else if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c)},people:who,implied:true,h});
