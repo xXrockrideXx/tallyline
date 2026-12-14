@@ -2695,7 +2695,7 @@ function markCallsCore(only){
     const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
     const b=document.createElement('button');b.type='button';b.className='ccount';b.dataset.id=n.id;
     const open=openCalls.has(n.id),left=mine.filter(x=>!x.n.done).length;
-    b.textContent=mine.length+(mine.length===1?' call':' calls');const nh=mine.filter(x=>x.p.handover).length;if(nh)b.textContent+=' · '+nh+(nh===1?' handover':' handovers');b.title=left+' still open. Tap to '+(open?'hide':'list')+' them';b.setAttribute('aria-expanded',String(open));
+    b.textContent=mine.length+(mine.length===1?' call':' calls');const nh=mine.filter(x=>x.p.handover).length,nf=mine.filter(x=>x.n.done).length;if(nh)b.textContent+=' · '+nh+(nh===1?' handover':' handovers');if(nf)b.textContent+=' · '+nf+' fixed';b.title=left+' still open. Tap to '+(open?'hide':'list')+' them';b.setAttribute('aria-expanded',String(open));
     chips.prepend(b);
     if(open){
       const l=document.createElement('div');l.className='callist';
