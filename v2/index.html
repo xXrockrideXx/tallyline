@@ -838,6 +838,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .cnew{color:var(--result);font-weight:600}
 .cjoin{font:600 11px var(--f-sans,inherit);color:var(--muted);background:none;border:1px dashed var(--line);border-radius:999px;padding:0 7px;line-height:17px;cursor:pointer}
 .cjoin:hover{color:var(--accent);border-color:var(--accent)}
+.mgrid .hand{margin-left:7px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -2204,7 +2205,7 @@ function walkInherit(n){
   for(let i=idx-1;i>=0;i--){const s=sibs[i],t=s.text;if(W_CLOSE.test(t)||closesOn(s))break;if(BLOCK_RE.test(t)&&isSumBlock(s))break;if(opensOn(s))return headOf(i);const f=faultOpen(s);if(f!=null){if(s.children.length)break;return f}}
   const f=faultOpen(pa);return f!=null?f:'';
 }
-function walkParseN(n){const p=walkParse(n.text);if(p){p.fault=p.fault.replace(/\s*>\s*@[^>]*$/,'').replace(/\s*>\s*(?:all|everyone|everybody|all[ _-]?staff)\s*$/i,'');const f=walkInherit(n);if(f){if(!p.fault){p.fault=f;p.inh=true}else p.block=f}}return p}
+function walkParseN(n){const p=walkParse(n.text);if(p){p.fault=p.fault.replace(/\s*>>?\s*@[^>]*$/,'').replace(/\s*>\s*(?:all|everyone|everybody|all[ _-]?staff)\s*$/i,'');const f=walkInherit(n);if(f){if(!p.fault){p.fault=f;p.inh=true}else p.block=f}}return p}
 /* the fault as copied: block fault first, then the line's own (Progressive enabled (No), NSU) */
 const walkFault=p=>plain(p.block?p.block+', '+p.fault:p.fault).replace(/\t/g,' ');
 function walkLines(h){const out=[];(function w(n){n.children.forEach(c=>{const p=walkParseN(c);if(p)out.push({n:c,p});w(c)})})(h);return out}
@@ -2710,7 +2711,7 @@ function markCallsCore(only){
         const m=cells[i].textContent.trim();
         /* split by area: each machine shows the person who covers it */
         let ppl=x.people;if(x.p.by){const own=Object.keys(x.p.by).filter(k=>x.p.by[k].includes(m));if(own.length)ppl=x.people.filter(w=>own.includes(w.toLowerCase()))}
-        cells[i+1].insertAdjacentHTML('beforeend','<span class="cwho'+(x.implied?' cimp':'')+(x.p.handover?' hto':'')+'"> › '+ppl.map(who).join(x.implied?' / ':', ')+'</span>');
+        cells[i+1].insertAdjacentHTML('beforeend',(x.p.handover?'<span class="hand" title="Handed over">Handover</span>':'')+'<span class="cwho'+(x.implied?' cimp':'')+(x.p.handover?' hto':'')+'"> › '+ppl.map(who).join(x.implied?' / ':', ')+'</span>');
       }
       return}
     const p=x.p;
