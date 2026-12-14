@@ -835,6 +835,9 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .allcalls .cdone .cwhoall{opacity:.6}
 .allcalls .cby{font-weight:400;color:var(--muted);font-size:12px}
 .allcalls .cnone{color:var(--faint);font-size:13px;padding:4px 2px}
+.cnew{color:var(--result);font-weight:600}
+.cjoin{font:600 11px var(--f-sans,inherit);color:var(--muted);background:none;border:1px dashed var(--line);border-radius:999px;padding:0 7px;line-height:17px;cursor:pointer}
+.cjoin:hover{color:var(--accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -2606,13 +2609,39 @@ function dutyMapRaw(root,skip){
 }
 let CALLS=null;
 /* every call in this document: who it went to, and whether that was worked out from the duty list */
-function callIndex(){DMAP=new Map();const out=callIndexCore();addPartCalls(out);return out}
+const STOCK_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?([A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*)\s*[x×*]\s*(\d{1,4})\s+(?:(?:for|on|in)\s+)?(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i;
+function callIndex(){DMAP=new Map();const out=callIndexCore();addPartCalls(out);linkStock(out);return out}
+/* the problem: what's in the last brackets, (GPU), (LCD), (Card reader); a call on the same machine with the same problem is the same call */
+const probKey=f=>{const m=(f||'').match(/\(([^()]*)\)\s*$/)||(f||'').match(/\(([^()]*)\)/);return m?m[1].trim().toLowerCase().replace(/\s+/g,' '):''};
+function linkStock(out){
+  const order=new Map();let i=0;(function w(n){n.children.forEach(c=>{order.set(c.id,i++);w(c)})})(cur().root);
+  const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
+  const all=[...out.values()].sort((a,b)=>(order.get(a.n.id)||0)-(order.get(b.n.id)||0));
+  all.forEach(s=>{
+    if(!s.stock||!s.p.code)return;
+    const h=par(s.n.id),up=h&&h.id!=='root'?(par(h.id)||cur().root):cur().root,mc=s.p.code.toLowerCase(),os=order.get(s.n.id)||0;
+    const cands=all.filter(c=>c!==s&&!c.merged&&!c.stock&&c.p.code&&c.p.code.split(/\s*,\s*/).some(x=>x.toLowerCase()===mc)&&under(c.n,up));
+    if(!cands.length)return;
+    const before=cands.filter(c=>(order.get(c.n.id)||0)<os),pick=l=>l.length?l[l.length-1]:null;
+    let tg=null;const f=(s.p.fault||'').trim(),k=probKey(f);
+    if(!f)tg=pick(before)||cands[0];
+    else{const same=c=>k?probKey(c.p.newFault||c.p.fault)===k:(c.p.newFault||c.p.fault||'').trim().toLowerCase()===f.toLowerCase();tg=pick(before.filter(same))||cands.find(same)||null}
+    if(!tg)return;
+    tg.p.parts=(tg.p.parts||[]).concat(s.p.parts||[]);
+    /* only (GPU) written picks the call; words with it are the updated reason */
+    if(f.replace(/\([^()]*\)/g,'').trim()&&f.toLowerCase()!==(tg.p.fault||'').trim().toLowerCase())tg.p.newFault=f;
+    /* a person written on the part line takes it over, or has it handed over */
+    if(!s.implied&&s.people.length){tg.people=s.people;tg.implied=false;tg.p.handover=!!s.p.handover}
+    s.merged=tg.n.id;s.tg=tg;
+  });
+  /* the part lines show the call as it ends up (the last person, the latest reason) */
+  all.forEach(s=>{if(!s.tg)return;const tg=s.tg;s.p.fault=tg.p.newFault||tg.p.fault;s.people=tg.people;s.implied=tg.implied;s.p.handover=tg.p.handover});
+}
 function addPartCalls(out){
   partIndex().forEach(({n,p})=>{
     if(!p.loc||!p.people.length)return;
     const same=[...out.values()].find(x=>x.p.code&&x.p.code.toLowerCase()===p.loc.toLowerCase()&&x.people.some(w=>p.people.some(q=>q.toLowerCase()===w.toLowerCase())));
-    if(same){(same.p.parts=same.p.parts||[]).push(p);return}
-    out.set(n.id,{n,p:{time:p.time,code:p.loc,table:/^[A-Za-z]/.test(p.loc),fault:p.desc,parts:[p]},people:p.people,implied:false,h:par(n.id)});
+    out.set(n.id,{n,p:{time:p.time,code:p.loc,table:/^[A-Za-z]/.test(p.loc),fault:p.desc,parts:[p],handover:!!p.handover},people:p.people,implied:false,h:par(n.id),stock:true});
   });
 }
 function dutyInText(staff,text){
@@ -2641,8 +2670,8 @@ function callIndexCore(){
             for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h);if(dm.length){staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
           if(staff){const t=unbracket(plain(c.text));let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
             let who=impl,pu=null;
-            const pm=q&&/^\d{3,}|\d/.test(q[2])&&(q[3]||'').match(/^[x×*]\s*(\d{1,4})\s+(?:for|on|in)?\s*(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i);
-            if(pm){const pn=q[2].toUpperCase(),qty=+pm[1];pu={items:[{pn,qty}],pn,qty,loc:pm[2],desc:pm[3],people:[]};q=[q[0],q[1],pm[2],pm[3]]}
+            const pm=t.match(STOCK_RE);
+            if(pm){const pn=pm[2].toUpperCase(),qty=+pm[3];pu={items:[{pn,qty}],pn,qty,loc:pm[4],desc:(pm[5]||'').trim(),people:[]};q=[pm[0],pm[1],pm[4],pm[5]]}
             /* a slot machine number goes to whoever covers its area (the first digit: 70501 is area 7) */
             if(q&&/^\d/.test(q[2])){const area=String(+q[2][0]),cov=[...new Set(staff.filter(x=>x.areas.includes(area)).flatMap(x=>x.who))];if(cov.length)who=cov}
             /* the place counts too: Curve1 goes to whoever has curves, wherever it's written */
@@ -2654,7 +2683,7 @@ function callIndexCore(){
               cov=[...new Set(cov)];const nd=dutyInText(staff,ib.fault+' '+ib.machines.map(m=>m.replace(/\d+$/,'')).join(' '));const ww=nd||(cov.length?cov:who);if(nd)cov=[];
               if(ww&&ww.length)out.set(c.id,{n:c,p:{time:(t.match(/^\s*(\d{1,2}:\d{2})\s/)||[])[1]||'',code:ib.machines.join(', '),by:cov.length?by:null,table:!!ib.table,fault:ib.fault},people:ww,implied:true,h});
             }
-            else if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:(q[3]||'').trim()||walkInherit(c),...(pu?{parts:[pu]}:{})},people:who,implied:true,h});
+            else if(who&&q)out.set(c.id,{n:c,p:{time:q[1]||'',code:locUp(q[2]),table:/^[A-Za-z]/.test(q[2]),fault:pu?pu.desc:((q[3]||'').trim()||walkInherit(c)),...(pu?{parts:[pu]}:{})},people:who,implied:true,h,stock:!!pu});
             else if(who&&r)out.set(c.id,{n:c,p:{time:r[1],code:'',table:false,fault:r[2].trim()},people:who,implied:true,h})}
         }
       }
@@ -2687,7 +2716,7 @@ function markCallsCore(only){
     const p=x.p;
     if(only&&x.n.text!==node(t.dataset.id).text)return;
     t.innerHTML='<span class="cline" contenteditable="false">'+(p.time?'<span class="ctime">'+esc(p.time)+'</span>':'')+(p.code?'<span class="mch'+mchCls(p.code,p.table,x.n)+'">'+esc(p.code)+'</span>':'')+
-      (p.handover?'<span class="hand" title="Handed over">Handover</span>':'')+'<span class="cfault">'+esc(p.fault)+'</span>'+((p.parts||[]).length?'<span class="pused">(Parts used: '+p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'<span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':p.handover?' class="hto" title="Handed over to"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
+      (p.handover?'<span class="hand" title="Handed over">Handover</span>':'')+'<span class="cfault">'+esc(p.fault)+(p.newFault?' <span class="cnew" title="Updated reason">→ '+esc(p.newFault)+'</span>':'')+'</span>'+((p.parts||[]).length?'<span class="pused">(Parts used: '+p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+(x.merged?'<button type="button" class="cjoin" data-go="'+x.merged+'" title="Same call as the one above: tap to go to it">same call ↑</button>':'')+'<span class="darr" aria-label="to">›</span><span'+(x.implied?' class="cimp" title="From the duty list"':p.handover?' class="hto" title="Handed over to"':'')+'>'+x.people.map(w=>x.implied?esc(w):'<span class="tag pname" data-tag="@'+esc(w)+'">'+esc(w)+'</span>').join(x.implied?' / ':', ')+'</span></span>';
   });
   if(only)return;
   list.querySelectorAll('.ccount,.callist').forEach(e=>e.remove());
@@ -2696,7 +2725,7 @@ function markCallsCore(only){
   list.querySelectorAll('.node').forEach(nd=>{
     const n=node(nd.dataset.id);if(!n||WALKIDS.has(n.id))return;const dp=dutyParse(n.text);if(!dp)return;
     const staff=par(n.id),scope=staff&&staff.id!=='root'?(par(staff.id)||cur().root):cur().root;
-    const mine=[];dp.people.map(personName).forEach(w=>CALLS.forEach(x=>{if(x.people.some(q=>q.toLowerCase()===w.toLowerCase())&&under(x.n,scope)&&!mine.includes(x))mine.push(x)}));
+    const mine=[];dp.people.map(personName).forEach(w=>CALLS.forEach(x=>{if(!x.merged&&x.people.some(q=>q.toLowerCase()===w.toLowerCase())&&under(x.n,scope)&&!mine.includes(x))mine.push(x)}));
     if(!mine.length)return;
     const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
     const b=document.createElement('button');b.type='button';b.className='ccount';b.dataset.id=n.id;
@@ -2707,7 +2736,7 @@ function markCallsCore(only){
       const l=document.createElement('div');l.className='callist';
       mine.sort((a,b)=>(a.p.time||'').localeCompare(b.p.time||''));
       const mineKeys=dp.people.map(personName).map(s=>s.toLowerCase()),codeFor=x=>{if(x.p.by){const c=mineKeys.map(k=>x.p.by[k]).find(Boolean);if(c)return c.join(', ')}return x.p.code};
-      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(codeFor(x))+'</span>':'')+(x.p.handover?'<span class="hand">Handover</span>':'')+'<span>'+esc(x.p.fault)+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
+      l.innerHTML=mine.map(x=>'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+(x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(codeFor(x))+'</span>':'')+(x.p.handover?'<span class="hand">Handover</span>':'')+'<span>'+esc(x.p.fault)+(x.p.newFault?' <span class="cnew">→ '+esc(x.p.newFault)+'</span>':'')+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+'</button>').join('');
       nd.querySelector(':scope>.row').after(l);
     }
   });
@@ -2719,7 +2748,7 @@ function markCallSum(){
     const n=node(nd.dataset.id);if(!n||!/^\s*\$calls\s*:?\s*$/i.test(plain(n.text||'')))return;
     /* only the calls beside it: everything under the heading one level up (the day it sits in) */
     const up=par(n.id)||cur().root;
-    const all=[...CALLS.values()].filter(x=>under(x.n,up)&&!under(x.n,n));
+    const all=[...CALLS.values()].filter(x=>!x.merged&&under(x.n,up)&&!under(x.n,n));
     /* a Calls heading with its own calls typed under it and none elsewhere stays as it is */
     if(!all.length&&n.children.length)return;
     const chips=nd.querySelector(':scope>.row .chips');
@@ -2733,7 +2762,7 @@ function markCallSum(){
       const who=x.p.by?Object.keys(x.p.by).map(k=>{const nm=x.people.find(w=>w.toLowerCase()===k)||k;return esc(nm)+' <span class="cby">('+x.p.by[k].map(esc).join(', ')+')</span>'}).join(', '):x.people.map(esc).join(x.implied?' / ':', ');
       return'<button type="button" class="callrow'+(x.n.done?' cdone':'')+'" data-go="'+x.n.id+'">'+(x.p.time?'<span class="ctime">'+esc(x.p.time)+'</span>':'')+
       (x.p.code?'<span class="mch'+mchCls(x.p.code,x.p.table,x.n)+'">'+esc(x.p.code)+'</span>':'')+(x.p.handover?'<span class="hand">Handover</span>':'')+
-      '<span>'+esc(x.p.fault||'')+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+
+      '<span>'+esc(x.p.fault||'')+(x.p.newFault?' <span class="cnew">→ '+esc(x.p.newFault)+'</span>':'')+'</span>'+((x.p.parts||[]).length?'<span class="pused">(Parts used: '+x.p.parts.flatMap(q=>q.items).map(q=>'<b>'+esc(q.pn)+'</b> x'+q.qty).join(', ')+')</span>':'')+
       '<span class="darr">›</span><span class="cwhoall'+(x.p.handover?' hto':'')+'">'+who+'</span></button>'}).join('');
     nd.querySelector(':scope>.row').after(l);
   });
@@ -2743,6 +2772,8 @@ list.addEventListener('click',e=>{
   if(s){e.preventDefault();e.stopPropagation();const k='sum:'+s.dataset.sum;if(openCalls.has(k))openCalls.delete(k);else openCalls.add(k);markCallSum();return}
   const b=e.target.closest&&e.target.closest('.ccount');
   if(b){e.preventDefault();e.stopPropagation();const id=b.dataset.id;if(openCalls.has(id))openCalls.delete(id);else openCalls.add(id);markDuties();markCalls();return}
+  const j=e.target.closest&&e.target.closest('.cjoin');
+  if(j){e.preventDefault();e.stopPropagation();goTo(store.activeId,j.dataset.go);return}
   const r=e.target.closest&&e.target.closest('.callrow');
   if(r){e.preventDefault();e.stopPropagation();goTo(store.activeId,r.dataset.go)}
 },true);
@@ -5764,7 +5795,9 @@ function inStore(n){for(let p=par(n.id);p&&p.id!=='root';p=par(p.id)){const k=he
 function partParse(n){
   const raw=plain(n.text||'');if(!raw.trim()||isQuery(raw)||isWalk(raw))return null;
   if(!looksPart(raw)&&!inStore(n))return null;
-  let t=raw,people=[];const w=t.match(PART_WHO);if(w){people=w[1].split(/\s*,\s*/).map(x=>x.replace(/^@/,''));t=t.slice(0,w.index)}
+  let t=raw,people=[],handover=false;const w=t.match(PART_WHO);if(w){people=w[1].split(/\s*,\s*/).map(x=>x.replace(/^@/,''));t=t.slice(0,w.index);
+    /* >> @Gino: handed over */
+    if(/>\s*$/.test(t)){handover=true;t=t.replace(/\s*>\s*$/,'')}}
   const m=t.match(PART_RE);if(!m)return null;
   let rest=(m[4]||'').trim(),loc='';
   /* more parts on the same line: G10652 x1, G12345 x2, 12345 */
@@ -5773,7 +5806,7 @@ function partParse(n){
   /* what it was for: "for 13307", or a machine / table code straight after (13307, BJ6, Curve22) */
   const f=rest.match(/^(?:for\s+)?(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i);
   if(f&&(/^for\s/i.test(rest)||/^\d{3,6}$/.test(f[1])||/^[A-Za-z]{1,12}\d{1,3}$/.test(f[1]))){loc=/^\d/.test(f[1])?f[1]:locUp(f[1]);rest=f[2]}
-  return{time:m[1]||'',items,pn:items[0].pn,qty:items.reduce((s,x)=>s+x.qty,0),loc,desc:rest.trim(),people};
+  return{time:m[1]||'',items,pn:items[0].pn,qty:items.reduce((s,x)=>s+x.qty,0),loc,desc:rest.trim(),people,handover};
 }
 let PARTS=new Map();
 function partIndex(){const out=new Map();(function w(n){n.children.forEach(c=>{const p=partParse(c);if(p)out.set(c.id,{n:c,p});else w(c)})})(cur().root);return out}
@@ -5792,6 +5825,8 @@ function markParts(only){
     if(t.dataset.raw||t.classList.contains('tabrow'))return;
     const n=node(t.dataset.id);if(!n)return;
     const p=only?partParse(n):(PARTS.get(n.id)||{}).p;if(!p)return;
+    /* stock used on a machine shows as its call (with the parts) */
+    if(CALLS&&CALLS.has(n.id)&&CALLS.get(n.id).stock)return;
     t.innerHTML=partLine(p,n);
   });
   if(only)return;
