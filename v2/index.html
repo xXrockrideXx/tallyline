@@ -2741,6 +2741,7 @@ function markCallsCore(only){
     }
   });
 }
+const sumOpen=new Set((()=>{try{return JSON.parse(localStorage.getItem('tallyline.v2.callsOpen')||'[]')}catch(e){return[]}})());
 function markCallSum(){
   list.querySelectorAll('.allcalls,.acount').forEach(e=>e.remove());
   const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
@@ -2752,7 +2753,7 @@ function markCallSum(){
     /* a Calls heading with its own calls typed under it and none elsewhere stays as it is */
     if(!all.length&&n.children.length)return;
     const chips=nd.querySelector(':scope>.row .chips');
-    /* folded until you tap the count */ const shut=!openCalls.has('sum:'+n.id),nf=all.filter(x=>x.n.done).length;
+    /* folded until you tap the count; open or folded is remembered on this device */ const shut=!sumOpen.has(n.id),nf=all.filter(x=>x.n.done).length;
     if(chips){const b=document.createElement('button');b.type='button';b.className='ccount acount';b.dataset.sum=n.id;
       b.textContent=all.length+(all.length===1?' call':' calls')+(nf?' · '+nf+' fixed':'');b.title='Tap to '+(shut?'show':'hide')+' the list';b.setAttribute('aria-expanded',String(!shut));chips.prepend(b)}
     if(shut)return;
@@ -2769,7 +2770,7 @@ function markCallSum(){
 }
 list.addEventListener('click',e=>{
   const s=e.target.closest&&e.target.closest('.acount');
-  if(s){e.preventDefault();e.stopPropagation();const k='sum:'+s.dataset.sum;if(openCalls.has(k))openCalls.delete(k);else openCalls.add(k);markCallSum();return}
+  if(s){e.preventDefault();e.stopPropagation();const k=s.dataset.sum;if(sumOpen.has(k))sumOpen.delete(k);else sumOpen.add(k);try{localStorage.setItem('tallyline.v2.callsOpen',JSON.stringify([...sumOpen]))}catch(e){}markCallSum();return}
   const b=e.target.closest&&e.target.closest('.ccount');
   if(b){e.preventDefault();e.stopPropagation();const id=b.dataset.id;if(openCalls.has(id))openCalls.delete(id);else openCalls.add(id);markDuties();markCalls();return}
   const j=e.target.closest&&e.target.closest('.cjoin');
