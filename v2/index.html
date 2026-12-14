@@ -2714,8 +2714,10 @@ function markCallSum(){
   list.querySelectorAll('.allcalls,.acount').forEach(e=>e.remove());
   const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
   list.querySelectorAll('.node').forEach(nd=>{
-    const n=node(nd.dataset.id);if(!n||!/^\s*calls\s*:?\s*$/i.test(plain(n.text||'')))return;
-    const all=[...CALLS.values()].filter(x=>!under(x.n,n));
+    const n=node(nd.dataset.id);if(!n||!/^\s*\$calls\s*:?\s*$/i.test(plain(n.text||'')))return;
+    /* only the calls beside it: everything under the heading one level up (the day it sits in) */
+    const up=par(n.id)||cur().root;
+    const all=[...CALLS.values()].filter(x=>under(x.n,up)&&!under(x.n,n));
     /* a Calls heading with its own calls typed under it and none elsewhere stays as it is */
     if(!all.length&&n.children.length)return;
     const chips=nd.querySelector(':scope>.row .chips');
