@@ -4133,10 +4133,10 @@ const walkCountLabel=(n,tbl)=>n+(tbl==='loc'?(n===1?' location':' locations'):tb
 function copyWalk(hs){
   let{rows,count,allTbl}=walkRows(hs);
   if(!count){toast('No machines to copy');return}
-  /* a ticked-off line: fixed in $Slots (as on the slots sheet), Done in every other list */
+  /* $Slots, as on the slots sheet: fixed when ticked off, on when not; every other list: Done when ticked off */
   {let list='';rows=rows.map(r=>{if(r.k==='title'&&!r.d)list=r.name||'';const slots=/^slots?$/i.test(list.trim());
     if(r.k==='head')return Object.assign({},r,{c:[...r.c,'Status']});
-    if(r.k==='row')return Object.assign({},r,{c:[...r.c,r.done?(slots?'fixed':'Done'):'']});return r})}
+    if(r.k==='row')return Object.assign({},r,{c:[...r.c,slots?(r.note?'':r.done?'fixed':'on'):(r.done?'Done':'')]});return r})}
   if(store.settings.walkPlain)rows=rows.filter(r=>r.k==='row');
   const text=rows.map(r=>r.c.join('\t')).join('\n');
   const cell=(v,st)=>'<td'+(st?' style="'+st+'"':'')+'>'+esc(String(v))+'</td>';
