@@ -4133,11 +4133,14 @@ const walkCountLabel=(n,tbl)=>n+(tbl==='loc'?(n===1?' location':' locations'):tb
 function copyWalk(hs){
   let{rows,count,allTbl}=walkRows(hs);
   if(!count){toast('No machines to copy');return}
+  {let list='';rows=rows.map(r=>{if(r.k==='title'&&!r.d)list=r.name||'';if(/^slots?$/i.test(list.trim()))return r;
+    if(r.k==='head')return Object.assign({},r,{c:[...r.c,'Status']});
+    if(r.k==='row')return Object.assign({},r,{c:[...r.c,r.done?'Done':'']});return r})}
   if(store.settings.walkPlain)rows=rows.filter(r=>r.k==='row');
   const text=rows.map(r=>r.c.join('\t')).join('\n');
   const cell=(v,st)=>'<td'+(st?' style="'+st+'"':'')+'>'+esc(String(v))+'</td>';
-  const html='<table>'+rows.map(r=>'<tr>'+(r.k==='row'?cell(r.c[0],/^\d+$/.test(r.c[0])?'mso-number-format:0':'')+cell(r.c[1])
-    :r.k==='head'?cell(r.c[0],'font-weight:bold')+cell(r.c[1],'font-weight:bold')
+  const html='<table>'+rows.map(r=>'<tr>'+(r.k==='row'?cell(r.c[0],/^\d+$/.test(r.c[0])?'mso-number-format:0':'')+cell(r.c[1])+(r.c.length>2?cell(r.c[2]):'')
+    :r.k==='head'?cell(r.c[0],'font-weight:bold')+cell(r.c[1],'font-weight:bold')+(r.c.length>2?cell(r.c[2],'font-weight:bold'):'')
     :cell(r.c[0],'font-weight:bold')+cell(''))+'</tr>').join('')+'</table>';
   copyRich(text,html,'Copied '+walkCountLabel(count,allTbl)+'. Paste into Excel');
 }
