@@ -4135,9 +4135,9 @@ function copyWalk(hs){
   if(!count){toast('No machines to copy');return}
   /* $Slots, as on the slots sheet: fixed when ticked off, on when not; every other list: Done when ticked off */
   {let list='';rows=rows.map(r=>{if(r.k==='title'&&!r.d)list=r.name||'';const slots=/^slots?$/i.test(list.trim());
-    /* columns: Location, Status, Fault */
-    if(r.k==='head')return Object.assign({},r,{c:[r.c[0],'Status',r.c[1]]});
-    if(r.k==='row')return Object.assign({},r,{c:[r.c[0],slots?(r.note?'':r.done?'fixed':'on'):(r.done?'Done':''),r.c[1]]});
+    /* columns: $Slots Location, Status, Fault (as on the slots sheet); the other lists Location, Fault, Status */
+    if(r.k==='head')return Object.assign({},r,{c:slots?[r.c[0],'Status',r.c[1]]:[r.c[0],r.c[1],'Status']});
+    if(r.k==='row'){const st=slots?(r.note?'':r.done?'fixed':'on'):(r.done?'Done':'');return Object.assign({},r,{c:slots?[r.c[0],st,r.c[1]]:[r.c[0],r.c[1],st]})}
     if(r.k==='title')return Object.assign({},r,{c:[r.c[0],'','']});return r})}
   if(store.settings.walkPlain)rows=rows.filter(r=>r.k==='row');
   const text=rows.map(r=>r.c.join('\t')).join('\n');
