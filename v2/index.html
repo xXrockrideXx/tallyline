@@ -4135,8 +4135,10 @@ function copyWalk(hs){
   if(!count){toast('No machines to copy');return}
   /* $Slots, as on the slots sheet: fixed when ticked off, on when not; every other list: Done when ticked off */
   {let list='';rows=rows.map(r=>{if(r.k==='title'&&!r.d)list=r.name||'';const slots=/^slots?$/i.test(list.trim());
-    if(r.k==='head')return Object.assign({},r,{c:[...r.c,'Status']});
-    if(r.k==='row')return Object.assign({},r,{c:[...r.c,slots?(r.note?'':r.done?'fixed':'on'):(r.done?'Done':'')]});return r})}
+    /* columns: Location, Status, Fault */
+    if(r.k==='head')return Object.assign({},r,{c:[r.c[0],'Status',r.c[1]]});
+    if(r.k==='row')return Object.assign({},r,{c:[r.c[0],slots?(r.note?'':r.done?'fixed':'on'):(r.done?'Done':''),r.c[1]]});
+    if(r.k==='title')return Object.assign({},r,{c:[r.c[0],'','']});return r})}
   if(store.settings.walkPlain)rows=rows.filter(r=>r.k==='row');
   const text=rows.map(r=>r.c.join('\t')).join('\n');
   const cell=(v,st)=>'<td'+(st?' style="'+st+'"':'')+'>'+esc(String(v))+'</td>';
