@@ -5257,7 +5257,20 @@ function setStatus(){
 }
 function scheduleSync(ms){if(!gh.cfg)return;clearTimeout(gh.timer);gh.timer=setTimeout(sync,ms==null?2500:ms)}
 function applyRemote(d,p,text,sha){
+  const old=d.root,oz=d.zoom;
   d.root=/\.calc\.txt$/i.test(p)?calcToRoot(text):textToOutline(text);d.zoom='root';
+  try{
+    /* folded headings: matched by their text and the text of the headings above them */
+    const key=(n,up)=>up+'\u0001'+(n.text||'');const fold=new Set();
+    (function w(n,up){n.children.forEach(c=>{const k=key(c,up);if(c.collapsed)fold.add(k);w(c,k)})})(old,'');
+    (function w(n,up){n.children.forEach(c=>{const k=key(c,up);if(fold.has(k))c.collapsed=true;w(c,k)})})(d.root,'');
+    /* the zoomed heading: follow the same path down; if a step is gone, stop at the nearest heading that is still there */
+    if(oz&&oz!=='root'){
+      const path=[];(function f(n){for(let i=0;i<n.children.length;i++){const c=n.children[i];path.push({i,t:c.text});if(c.id===oz||f(c))return true;path.pop()}return false})(old);
+      let at=d.root;for(const s of path){const kids=at.children;const nx=kids[s.i]&&kids[s.i].text===s.t?kids[s.i]:kids.find(c=>c.text===s.t);if(!nx)break;at=nx}
+      if(at!==d.root)d.zoom=at.id;
+    }
+  }catch(e){}
   d.gh={path:p,sha,text:docToText(d)};hist.delete(d.id);
 }
 async function sync(){
