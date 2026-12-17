@@ -2894,7 +2894,9 @@ const act={
   indent(id,pos){const[,s,i]=sib(id);if(i<=0)return;op(()=>{const n=s[i],prev=s[i-1];s.splice(i,1);prev.children.push(n);prev.collapsed=false});renderOutline({focus:{id,pos}})},
   outdent(id,pos){const d=cur();const[p,s,i]=sib(id);if(p.id===d.zoom)return;op(()=>{const n=s[i];const gs=par(p.id).children;s.splice(i,1);gs.splice(gs.indexOf(p)+1,0,n)});renderOutline({focus:{id,pos}})},
   move(id,dir,pos){const[,s,i]=sib(id);const j=i+dir;if(j<0||j>=s.length)return;op(()=>{[s[i],s[j]]=[s[j],s[i]]});renderOutline({focus:{id,pos}})},
-  done(id,pos){const n=node(id);op(()=>{n.done=!n.done});renderOutline({focus:{id,pos}})},
+  done(id,pos){const n=node(id);op(()=>{n.done=!n.done});
+    let nx=null;if(n.done){const ts=visibleTxt(),i=ts.findIndex(t=>t.dataset.id===id);if(i>=0&&ts[i+1])nx=ts[i+1].dataset.id}
+    renderOutline({focus:nx?{id:nx,pos:null}:{id,pos}})},
   note(id){const n=node(id);if(n.note==null){op(()=>{n.note=''})}renderOutline({focus:{id,note:true,pos:null}})},
   fold(id,collapse){const n=node(id);if(!n.children.length||!!n.collapsed===collapse)return;n.collapsed=collapse;save();renderOutline()},
   zoomIn(id){zoomTo(id)},
