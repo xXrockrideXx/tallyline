@@ -839,6 +839,9 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .cjoin{font:600 11px var(--f-sans,inherit);color:var(--muted);background:none;border:1px dashed var(--line);border-radius:999px;padding:0 7px;line-height:17px;cursor:pointer}
 .cjoin:hover{color:var(--accent);border-color:var(--accent)}
 .mgrid .hand{margin-left:7px;vertical-align:1px}
+.mch.off{color:#c42b2b;background:#fde2e2}
+:root[data-tl-theme="dark"] .mch.off{color:#ff8a8a;background:#3d1a1d}
+@media (prefers-color-scheme:dark){:root:not([data-tl-theme="light"]) .mch.off{color:#ff8a8a;background:#3d1a1d}}
 </style>
 </head>
 <body>
@@ -2079,6 +2082,7 @@ const WALK_BANK=/^\s*(\d{3})(?:\s*[*x×]\s*(\d{1,2}))?(?=\s|$)(?:\s+(.*))?$/i;
 /* short codes in capitals (BJ6, RPK10); longer names keep their spelling with a capital first letter (Curve22, Booth12) */
 const CASH_LIST=/^(cashiering|cashier|cage|note counters?|curves?)$/;
 function mchCls(code,tbl,n){
+  if(!tbl&&n&&OFF_RE.test(plain(n.text||'')))return' off';
   if(!tbl)return'';
   /* named tables (STDM_BAC, Stadium-BJ2, stdmBAC) are tables, not cashiering places */
   if(/[-_][A-Z]{2,}\d*$|^[a-z]{2,8}[A-Z]{2,}\d*$/.test(code||''))return' tbl';
@@ -2105,7 +2109,9 @@ function walkBrace(list){
   });
   return[...new Set(out)];
 }
-function walkParse(t){
+const OFF_RE=/^(\s*(?:\d{1,2}:\d{2}\s+)?\d{3,6}(?:\s*[,\-]\s*\d{1,6})*)!(?=\s|$)/;
+function walkParse(t){if(OFF_RE.test(t||'')){const p=walkParse0(t.replace(OFF_RE,'$1'));if(p)p.off=true;return p}return walkParse0(t)}
+function walkParse0(t){
   /* a time in front (18:00 BJ2 shuffler) is for your notes: it is left out of the walkabout, its copy and PDF */
   t=(t||'').replace(/^\s*\d{1,2}:\d{2}\s+/,'');
   /* "[13307" opening a block and "84003]" closing one are just the machine */
@@ -2576,7 +2582,8 @@ function markDuties(only){
 const CALL_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
 const ALL_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*@?(all|everyone|everybody|all[ _-]?staff)\s*$/iu;
 const HAND_RE=/^\s*(?:>>\s*)?(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
-function callParse(t){
+function callParse(t){return callParse0(OFF_RE.test(plain(t||''))?plain(t).replace(OFF_RE,'$1'):t)}
+function callParse0(t){
   if(!t||isQuery(t)||isWalk(t)||looksPart(t))return null;
   const hm=plain(t).match(HAND_RE);
   if(hm){const body=hm[2].trim().replace(/^>>\s*/,'').replace(/^(?:in|on|at)\s+(?=[A-Za-z]{0,12}\d)/i,''),c=body.match(/^([A-Za-z]{1,12}\d{1,3}|[A-Za-z][A-Za-z0-9]*[-_][A-Z]{2,}\d*|[a-z]{2,8}[A-Z]{2,}\d*|\d{3,6})(?:\s+(.*))?$/);
@@ -2671,7 +2678,7 @@ function callIndexCore(){
           /* the nearest Staff list above: the heading's own duty (Tables), and the areas people cover (floor 1,4,6) */
           if(!looked){looked=true;const key=headKey(h.text);
             for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h);if(dm.length){staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
-          if(staff){const t=unbracket(plain(c.text));let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
+          if(staff){const t=unbracket(plain(c.text)).replace(OFF_RE,'$1');let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
             let who=impl,pu=null;
             const pm=t.match(STOCK_RE);
             if(pm){const pn=pm[2].toUpperCase(),qty=+pm[3];pu={items:[{pn,qty}],pn,qty,loc:pm[4],desc:(pm[5]||'').trim(),people:[]};q=[pm[0],pm[1],pm[4],pm[5]]}
@@ -4109,7 +4116,7 @@ function walkRows(hs){
         /* the column says Table only when every line under it is a table */
         needHead(p.table);
         const imgs=photos(c);
-        p.machines.forEach((m,i)=>{rows.push({k:'row',c:[m,walkFault(p)],done:c.done,imgs:i?[]:imgs});count++});
+        p.machines.forEach((m,i)=>{rows.push({k:'row',c:[m,walkFault(p)],done:c.done,off:!!p.off,imgs:i?[]:imgs});count++});
         if(!p.table)allTbl=false;else{anyTbl=true;if(p.machines.some(m=>/^[A-Za-z]{5}/.test(m)))anyLoc=true}
         if(c.children.length)lines(c,d,true);
       }else if(isSumBlock(c)||blockOf(c)||eqFlags(c.text)||ASSIGN.test(c.text)){}
@@ -4137,7 +4144,7 @@ function copyWalk(hs){
   {let list='';rows=rows.map(r=>{if(r.k==='title'&&!r.d)list=r.name||'';const slots=/^slots?$/i.test(list.trim());
     /* columns: $Slots Location, Status, Fault (as on the slots sheet); the other lists Location, Fault, Status */
     if(r.k==='head')return Object.assign({},r,{c:slots?[r.c[0],'Status',r.c[1]]:[r.c[0],r.c[1],'Status']});
-    if(r.k==='row'){const st=slots?(r.note?'':r.done?'fixed':'on'):(r.done?'Done':'');return Object.assign({},r,{c:slots?[r.c[0],st,r.c[1]]:[r.c[0],r.c[1],st]})}
+    if(r.k==='row'){const st=slots?(r.note?'':r.done?'fixed':r.off?'off':'on'):(r.done?'Done':'');return Object.assign({},r,{c:slots?[r.c[0],st,r.c[1]]:[r.c[0],r.c[1],st]})}
     if(r.k==='title')return Object.assign({},r,{c:[r.c[0],'','']});return r})}
   if(store.settings.walkPlain)rows=rows.filter(r=>r.k==='row');
   const text=rows.map(r=>r.c.join('\t')).join('\n');
