@@ -844,6 +844,13 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 @media (prefers-color-scheme:dark){:root:not([data-tl-theme="light"]) .mch.off{color:#ff8a8a;background:#3d1a1d}}
 /* the count beside a zoomed heading reads as part of the heading: same size, bold */
 .zoomres .cnt#zCnt{font-family:var(--f-title);font-weight:700;font-size:clamp(26px,4vw,34px);letter-spacing:-.02em;line-height:1.15;border:0;padding:0;color:var(--muted)}
+/* the title highlights like a line when you are in it (and softly on hover) */
+.titlerow{margin:0 -8px 16px;padding:3px 8px;border-radius:8px}
+.titlerow .doctitle{margin-bottom:0}
+.titlerow:has(.doctitle:focus){background:var(--rowfocus)}
+@media (hover:hover){.titlerow:hover:not(:has(.doctitle:focus)){background:color-mix(in srgb,var(--rowfocus) 60%,transparent)}}
+:root[data-tl-theme="light"] .titlerow:has(.doctitle:focus){background:color-mix(in srgb,var(--ink) 8%,transparent)}
+@media (hover:hover){:root[data-tl-theme="light"] .titlerow:hover:not(:has(.doctitle:focus)){background:color-mix(in srgb,var(--ink) 5%,transparent)}}
 </style>
 </head>
 <body>
