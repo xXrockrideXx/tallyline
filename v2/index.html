@@ -2005,6 +2005,9 @@ function summaryKind(expr,scope){
 function listCount(t){
   /* table rows and times (16:20) are not lists: they count as one line and get no count of their own */
   if(typeof isRow==='function'&&isRow(t))return null;
+  {const bm=plain(t).match(/^\s*([^\[\]]*[A-Za-z][^\[\]]*?)\s*\[([^\[\]]+)\]\s*$/);
+    if(bm){const items=(/,/.test(bm[2])?bm[2].split(','):bm[2].split(/\s+/)).map(x=>x.trim()).filter(Boolean);
+      if(items.length&&items.every(x=>/[a-z]/.test(x)))return items.length}}
   const m=plain(t).match(/^([^:]+):\s*(.+)$/);if(!m)return null;
   if(/(^|\s)\d{1,2}$/.test(m[1])&&/^\d{2}(?!\d)/.test(m[2]))return null;
   /* anything after a ; is a comment: "101: 1-3; PTU loose" counts machines 1-3 */
@@ -2222,8 +2225,13 @@ let VARS={};
    and a heading with " :" underneath adds its own count. Item counts are on unless turned off in ⋯ */
 const countsOn=()=>!(store&&store.settings&&store.settings.counts===false);
 function countKids(c,explicit){
-  let n=0;
+  let n=0,grp=null;
   for(const x of c.children){
+    /* a name list over several lines: Grapetiser [ / Julian, / Lastborn, / Isivile / ] */
+    if(grp){if(W_CLOSE.test(x.text)){grp=null;continue}
+      if(plain(x.text).trim()){grp.k++;n++;const e0=EV.get(grp.id)||{};e0.names=grp.k;EV.set(grp.id,e0)}
+      if(closesOn(x))grp=null;continue}
+    if(!WALKIDS.has(x.id)&&!x.children.length){const lb=faultOpen(x);if(lb&&/[A-Za-z]/.test(lb)&&/\[\s*$/.test(x.text)){grp={id:x.id,k:0};continue}}
     if(isQuery(x.text)||isQueryHolder(x)||W_CLOSE.test(x.text)||/^\s*;/.test(x.text))continue;
     const e=EV.get(x.id),dp=dutyParse(x.text),k=calcMode(x.text)==='count'?(e?e.count:0):dp?dp.people.length:nameCount(x.text);
     if(e&&calcMode(x.text)!=='count'&&isNameList(x.text)&&(explicit||k>1))e.names=k;
