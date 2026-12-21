@@ -2224,6 +2224,10 @@ let VARS={};
 /* how many items sit under an item: each line counts as 1, a "Label: name, name, name" line counts each name,
    and a heading with " :" underneath adds its own count. Item counts are on unless turned off in ⋯ */
 const countsOn=()=>!(store&&store.settings&&store.settings.counts===false);
+/* a block of names (not amounts) under a label: Appletiser { Roderick / Ayanda / Princess } or with [ ] */
+function grpNames(c,x){const ks=c.children,i=ks.indexOf(x);let any=false;
+  for(let j=i+1;j<ks.length;j++){const t=plain(ks[j].text).trim();if(W_CLOSE.test(ks[j].text))return any;if(!t)continue;if(/\d/.test(t)&&!/[A-Za-z]{2}/.test(t))return false;const e=EV.get(ks[j].id);if(e&&e.v!=null&&!e.names)return false;any=true}
+  return any}
 function countKids(c,explicit){
   let n=0,grp=null;
   for(const x of c.children){
@@ -2231,7 +2235,7 @@ function countKids(c,explicit){
     if(grp){if(W_CLOSE.test(x.text)){grp=null;continue}
       if(plain(x.text).trim()){grp.k++;n++;const e0=EV.get(grp.id)||{};e0.names=grp.k;EV.set(grp.id,e0)}
       if(closesOn(x))grp=null;continue}
-    if(!WALKIDS.has(x.id)&&!x.children.length){const lb=faultOpen(x);if(lb&&/[A-Za-z]/.test(lb)&&/\[\s*$/.test(x.text)){grp={id:x.id,k:0};continue}}
+    if(!WALKIDS.has(x.id)&&!x.children.length){const lb=(x.text||'').match(W_OPEN);if(lb&&/[A-Za-z]/.test(lb[1])&&!/\d/.test(lb[1].replace(/^\D+/,''))&&grpNames(c,x)){grp={id:x.id,k:0};continue}}
     if(isQuery(x.text)||isQueryHolder(x)||W_CLOSE.test(x.text)||/^\s*;/.test(x.text))continue;
     const e=EV.get(x.id),dp=dutyParse(x.text),k=calcMode(x.text)==='count'?(e?e.count:0):dp?dp.people.length:nameCount(x.text);
     if(e&&calcMode(x.text)!=='count'&&isNameList(x.text)&&(explicit||k>1))e.names=k;
