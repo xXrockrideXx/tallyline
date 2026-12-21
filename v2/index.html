@@ -2235,6 +2235,12 @@ function countKids(c,explicit){
     if(grp){if(W_CLOSE.test(x.text)){grp=null;continue}
       if(plain(x.text).trim()){grp.k++;n++;const e0=EV.get(grp.id)||{};e0.names=grp.k;EV.set(grp.id,e0)}
       if(closesOn(x))grp=null;continue}
+    /* the same with the names indented under the label */
+    if(!WALKIDS.has(x.id)&&x.children.length){const lb=(x.text||'').match(W_OPEN);
+      if(lb&&/[A-Za-z]/.test(lb[1])&&!/\d/.test(lb[1].replace(/^\D+/,''))){
+        const ks=x.children.filter(y=>plain(y.text).trim()&&!W_CLOSE.test(y.text));
+        if(ks.length&&ks.every(y=>{const t=plain(y.text).trim(),e=EV.get(y.id);return!y.children.length&&!(/\d/.test(t)&&!/[A-Za-z]{2}/.test(t))&&!(e&&e.v!=null&&!e.names)})){
+          n+=ks.length;const e0=EV.get(x.id)||{};e0.names=ks.length;if(e0.v===0&&!e0.u)e0.v=null;EV.set(x.id,e0);continue}}}
     if(!WALKIDS.has(x.id)&&!x.children.length){const lb=(x.text||'').match(W_OPEN);if(lb&&/[A-Za-z]/.test(lb[1])&&!/\d/.test(lb[1].replace(/^\D+/,''))&&grpNames(c,x)){grp={id:x.id,k:0};continue}}
     if(isQuery(x.text)||isQueryHolder(x)||W_CLOSE.test(x.text)||/^\s*;/.test(x.text))continue;
     const e=EV.get(x.id),dp=dutyParse(x.text),k=calcMode(x.text)==='count'?(e?e.count:0):dp?dp.people.length:nameCount(x.text);
