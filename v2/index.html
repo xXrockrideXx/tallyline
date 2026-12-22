@@ -2709,7 +2709,7 @@ function callIndexCore(){
         else if(!dutyParse(c.text)&&h!==d.root){
           /* the nearest Staff list above: the heading's own duty (Tables), and the areas people cover (floor 1,4,6) */
           if(!looked){looked=true;const key=headKey(h.text);
-            for(let a=par(h.id);a;a=a.id==='root'?null:par(a.id)){const dm=dutyMap(a,h);if(dm.length){staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
+            for(let a=h,first=true;a;a=a.id==='root'?null:par(a.id),first=false){const dm=first?dutyMap(h,null):dutyMap(a,h);if(dm.length){staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
           if(staff){const t=unbracket(plain(c.text)).replace(OFF_RE,'$1');let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
             let who=impl,pu=null;
             const pm=t.match(STOCK_RE);
