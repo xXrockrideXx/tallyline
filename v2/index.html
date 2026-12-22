@@ -851,6 +851,11 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 @media (hover:hover){.titlerow:hover:not(:has(.doctitle:focus)){background:color-mix(in srgb,var(--rowfocus) 60%,transparent)}}
 :root[data-tl-theme="light"] .titlerow:has(.doctitle:focus){background:color-mix(in srgb,var(--ink) 8%,transparent)}
 @media (hover:hover){:root[data-tl-theme="light"] .titlerow:hover:not(:has(.doctitle:focus)){background:color-mix(in srgb,var(--ink) 5%,transparent)}}
+.upnext{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12px;line-height:20px;background:none;border:1px solid var(--line);border-radius:999px;padding:0 3px 0 9px;cursor:pointer;color:var(--muted);max-width:min(52vw,360px)}
+.upnext:hover{border-color:var(--accent)}
+.upnext .unk{text-transform:uppercase;letter-spacing:.06em;font-size:10px;font-weight:700;color:var(--faint);flex:none}
+.upnext .unl{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.upnext .acd{flex:none}
 </style>
 </head>
 <body>
@@ -4995,10 +5000,22 @@ function alarmChips(){
   const here=new Map();alarmList().forEach(a=>{if(a.doc===store.activeId)here.set(a.id,a)});
   list.querySelectorAll('.line').forEach(line=>{
     const t=line.querySelector('.txt'),box=line.querySelector('.chips');if(!t||!box)return;
-    const a=here.get(t.dataset.id);let el=box.querySelector('.acd');
+    const a=here.get(t.dataset.id);let el=box.querySelector(':scope>.acd');
     if(!a){if(el)el.remove();return}
     if(!el){el=document.createElement('span');el.className='acd';box.prepend(el)}
     el.dataset.at=a.at;el.title='Until '+aWhen(a.at)+(a.early?'. Rings '+a.early+' min early':'');aPaint(el);
+  });
+  /* up next: for the heading right above alarmed lines, the soonest that hasn't passed */
+  const nx=new Map(),now=Date.now();
+  here.forEach(a=>{if(a.at<now-6e4)return;const p=par(a.id);if(!p||p.id==='root')return;const o=nx.get(p.id);if(!o||a.at<o.at)nx.set(p.id,a)});
+  list.querySelectorAll('.upnext').forEach(x=>{const id=x.dataset.id;if(!nx.has(id))x.remove()});
+  nx.forEach((a,pid)=>{
+    const t=list.querySelector('.txt[data-id="'+pid+'"]'),box=t&&t.closest('.line')&&t.closest('.line').querySelector('.chips');if(!box)return;
+    let u=box.querySelector('.upnext');
+    if(!u){u=document.createElement('button');u.type='button';u.className='upnext';u.dataset.id=pid;u.innerHTML='<span class="unk">Up next</span><span class="unl"></span><span class="acd"></span>';box.prepend(u);
+      u.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();goTo(store.activeId,u.dataset.go)})}
+    u.dataset.go=a.id;u.querySelector('.unl').textContent=a.label;u.title='Up next: '+a.label+' · '+aWhen(a.at)+' (tap to go to it)';
+    const c=u.querySelector('.acd');c.dataset.at=a.at;aPaint(c);
   });
 }
 setInterval(()=>{if(document.visibilityState==='visible')list.querySelectorAll('.acd').forEach(aPaint)},1000);
