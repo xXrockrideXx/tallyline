@@ -860,6 +860,8 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .cref b{font-family:var(--f-mono);font-weight:600;color:var(--accent)}
 .cref:hover{border-color:var(--accent);color:var(--ink)}
 .cref.none{cursor:default;border-style:dotted;color:var(--faint)}
+.lcount{cursor:pointer;font:inherit}
+.lcount[aria-expanded="true"]{color:var(--accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -2741,6 +2743,9 @@ function callIndexCore(){
 const callShort=x=>x.p.code||x.p.fault;
 const openCalls=new Set();
 function markCalls(only){markCallsCore(only);markParts(only);if(!only){markCallSum();markRefs()}}
+const linkOpen=new Set((()=>{try{return JSON.parse(localStorage.getItem('tallyline.v2.linksOpen')||'[]')}catch(e){return[]}})());
+list.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.lcount');if(!b)return;e.preventDefault();e.stopPropagation();
+  const k=b.dataset.lid;if(linkOpen.has(k))linkOpen.delete(k);else linkOpen.add(k);try{localStorage.setItem('tallyline.v2.linksOpen',JSON.stringify([...linkOpen]))}catch(e){}markLinkLists()},true);
 function markLinkLists(){
   list.querySelectorAll('.linklist,.lcount').forEach(e=>e.remove());
   list.querySelectorAll('.node').forEach(nd=>{
@@ -2748,7 +2753,10 @@ function markLinkLists(){
     const r=findLink(m[1]);if(!r||!r.id||r.d!==cur())return;const tg=node(r.id);if(!tg||!tg.children.length)return;
     const ks=tg.children.filter(k=>plain(k.text).trim());
     const chips=nd.querySelector(':scope>.row .chips');
-    if(chips){const s=document.createElement('span');s.className='cnt lcount';s.textContent='('+ks.length+')';chips.append(s)}
+    /* folded until you tap the count; open or folded is remembered on this device */
+    const open=linkOpen.has(n.id);
+    if(chips){const s=document.createElement('button');s.type='button';s.className='cnt lcount';s.dataset.lid=n.id;s.textContent='('+ks.length+')';s.setAttribute('aria-expanded',String(open));s.title='Tap to '+(open?'hide':'show')+' what is under '+m[1];chips.append(s)}
+    if(!open)return;
     const l=document.createElement('div');l.className='callist linklist';
     l.innerHTML=ks.map(k=>{const x=CALLS&&CALLS.get(k.id);
       if(x&&x.p.code)return'<button type="button" class="callrow'+(k.done?' cdone':'')+'" data-go="'+k.id+'"><span class="mch'+mchCls(x.p.code,x.p.table,k)+'">'+esc(x.p.code)+'</span><span>'+esc(x.p.newFault||x.p.fault||'')+'</span>'+(x.people&&x.people.length?'<span class="darr">›</span><span class="cwhoall">'+esc(x.people.join(', '))+'</span>':'')+'</button>';
