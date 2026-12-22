@@ -856,6 +856,10 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .upnext .unk{text-transform:uppercase;letter-spacing:.06em;font-size:10px;font-weight:700;color:var(--faint);flex:none}
 .upnext .unl{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .upnext .acd{flex:none}
+.cref{font:inherit;font-size:12px;line-height:20px;background:none;border:1px dashed var(--line);border-radius:999px;padding:0 9px;color:var(--muted);cursor:pointer;white-space:nowrap;max-width:min(46vw,340px);overflow:hidden;text-overflow:ellipsis}
+.cref b{font-family:var(--f-mono);font-weight:600;color:var(--accent)}
+.cref:hover{border-color:var(--accent);color:var(--ink)}
+.cref.none{cursor:default;border-style:dotted;color:var(--faint)}
 </style>
 </head>
 <body>
@@ -2736,7 +2740,37 @@ function callIndexCore(){
 }
 const callShort=x=>x.p.code||x.p.fault;
 const openCalls=new Set();
-function markCalls(only){markCallsCore(only);markParts(only);if(!only)markCallSum()}
+function markCalls(only){markCallsCore(only);markParts(only);if(!only){markCallSum();markRefs()}}
+function markRefs(){
+  list.querySelectorAll('.cref').forEach(e=>e.remove());
+  if(!CALLS||!CALLS.size)return;
+  const order=new Map();let i=0;(function w(n){n.children.forEach(c=>{order.set(c.id,i++);w(c)})})(cur().root);
+  const under=(n,r)=>{for(let a=n;a;a=a.id==='root'?null:par(a.id))if(a===r)return true;return false};
+  /* the day: the nearest heading above with a Staff list in it */
+  const dayOf=n=>{for(let a=par(n.id);a;a=a.id==='root'?null:par(a.id))if(dutyMap(a,null).length)return a;return null};
+  const all=[...CALLS.values()].filter(x=>!x.merged&&x.p.code).sort((a,b)=>(order.get(a.n.id)||0)-(order.get(b.n.id)||0));
+  const codes=x=>x.p.code.split(/\s*,\s*/).map(s=>s.toLowerCase());
+  const label=x=>{const h=x.n&&par(x.n.id);if(h&&h===dayOf(x.n))return'';let t=h&&h.id!=='root'?plain(h.text).replace(/^\s*\$/,'').replace(/\s*[\[{]\s*$/,'').trim():'';return t};
+  const earlier=(n,m,day)=>{const o=order.get(n.id)||0;let best=null;for(const e of all){if((order.get(e.n.id)||0)>=o)break;if(e.n.id===n.id||(day&&!under(e.n,day)))continue;if(codes(e).includes(m))best=e}return best};
+  const chip=(box,e,m,pre)=>{if(!box)return;const b=document.createElement('button');b.type='button';b.className='cref';b.dataset.go=e.n.id;
+    const hd=label(e);b.innerHTML=(pre||'↑ ')+(m?'<b>'+esc(m.toUpperCase())+'</b> ':'')+(hd?esc(hd)+' · ':'')+esc(e.p.newFault||e.p.fault||'')+(e.n.done?' ✓':'');
+    b.title='Already a call'+(hd?' under '+hd:'')+': tap to go to it';box.prepend(b)};
+  const boxOf=id=>{const t=list.querySelector('.txt[data-id="'+id+'"]'),l=t&&t.closest('.line');return l&&l.querySelector('.chips')};
+  all.forEach(x=>{
+    const day=dayOf(x.n),ms=codes(x),seen=new Set(),box=boxOf(x.n.id);
+    ms.forEach(m=>{const e=earlier(x.n,m,day);if(e&&!seen.has(e.n.id)){seen.add(e.n.id);chip(box,e,ms.length>1?m:null)}});
+  });
+  /* ^11007: a reference to the call on that machine */
+  list.querySelectorAll('.txt[data-id]').forEach(t=>{
+    const n=node(t.dataset.id);if(!n)return;const r=plain(n.text||'').match(/^\s*\^([A-Za-z0-9_-]+)\b/);if(!r)return;
+    const m=r[1].toLowerCase(),day=dayOf(n);let e=earlier(n,m,day);
+    if(!e)for(const x of all)if((!day||under(x.n,day))&&codes(x).includes(m))e=x;
+    const box=t.closest('.line')&&t.closest('.line').querySelector('.chips');
+    if(e)chip(box,e,null,'↪ ');else if(box){const s=document.createElement('span');s.className='cref none';s.textContent='No call on '+r[1]+' yet';box.prepend(s)}
+    if(e){const b=box.querySelector('.cref');if(b&&e.people&&e.people.length)b.insertAdjacentHTML('beforeend',' › '+esc(e.people.join(', ')))}
+  });
+}
+list.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.cref[data-go]');if(!b)return;e.preventDefault();e.stopPropagation();goTo(store.activeId,b.dataset.go)},true);
 function markCallsCore(only){
   if(!only||!CALLS)CALLS=callIndex();
   const els=only?[only]:list.querySelectorAll('.txt');
