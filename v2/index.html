@@ -2662,7 +2662,31 @@ function dutyMapRaw(root,skip){
 let CALLS=null;
 /* every call in this document: who it went to, and whether that was worked out from the duty list */
 const STOCK_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?([A-Za-z0-9][A-Za-z0-9\-\/.]*\d[A-Za-z0-9\-\/.]*)\s*[x×*]\s*(\d{1,4})\s+(?:(?:for|on|in)\s+)?(\d{3,6}|[A-Za-z]{1,12}\d{1,3})\b\s*(.*)$/i;
-function callIndex(){DMAP=new Map();const out=callIndexCore();addPartCalls(out);linkStock(out);return out}
+function callIndex(){DMAP=new Map();const out=callIndexCore();addPartCalls(out);linkStock(out);fillFromLinks(out);return out}
+function fillFromLinks(out){
+  const empty=[...out.values()].filter(x=>x.p.code&&!(x.p.fault||'').trim());if(!empty.length)return;
+  const dayOf=n=>{for(let a=par(n.id);a;a=a.id==='root'?null:par(a.id))if(dutyMap(a,null).length)return a;return null};
+  const cache=new Map();let order=null;
+  const linksIn=day=>{if(cache.has(day.id))return cache.get(day.id);const m=new Map();
+    (function w(n){n.children.forEach(c=>{const l=(c.text||'').trim().match(/^\[\[([^\[\]]+)\]\]$/);
+      if(l){const r=findLink(l[1]);const tg=r&&r.id&&r.d===cur()?node(r.id):null;
+        if(tg)tg.children.forEach(k=>{const t=unbracket(plain(k.text)).replace(OFF_RE,'$1');let ms=[],f='';
+          const wp=walkParse(k.text);if(wp&&wp.machines&&wp.machines.length){ms=wp.machines;f=wp.fault||''}
+          else{const q=t.match(LOOSE_CALL);if(q){ms=[locUp(q[2])];f=(q[3]||'').trim()}}
+          f=f.replace(/\s*>>?\s*@.*$/,'').trim();
+          if(f)ms.forEach(mc=>{const key=String(mc).toLowerCase();if(!m.has(key))m.set(key,{fault:f,id:k.id,head:plain(tg.text).trim()})})})}
+      w(c)})})(day);
+    cache.set(day.id,m);return m};
+  empty.forEach(x=>{const day=dayOf(x.n);if(!day)return;const m=linksIn(day);
+    for(const mc of x.p.code.split(/\s*,\s*/)){const hit=m.get(mc.toLowerCase());if(hit){x.p.fault=hit.fault;x.p.from=hit;break}}
+    /* otherwise from the last call on that machine above it the same day */
+    if(!x.p.from){if(!order){order=new Map();let i=0;(function w(n){n.children.forEach(c=>{order.set(c.id,i++);w(c)})})(cur().root)}
+      const o=order.get(x.n.id)||0,mc=x.p.code.split(/\s*,\s*/).map(s=>s.toLowerCase());let best=null;
+      out.forEach(e=>{if(e===x||!(e.p.fault||'').trim()||!e.p.code||(order.get(e.n.id)||0)>=o)return;if(!e.p.code.split(/\s*,\s*/).some(c=>mc.includes(c.toLowerCase())))return;
+        let u=false;for(let a=e.n;a;a=a.id==='root'?null:par(a.id))if(a===day){u=true;break}if(!u)return;if(!best||(order.get(e.n.id)||0)>(order.get(best.n.id)||0))best=e});
+      if(best){const h=par(best.n.id);x.p.fault=best.p.newFault||best.p.fault;x.p.from={fault:x.p.fault,id:best.n.id,head:h&&h!==day&&h.id!=='root'?plain(h.text).replace(/^\s*\$/,'').replace(/\s*[\[{]\s*$/,'').trim():''}}}
+  });
+}
 /* the problem: what's in the last brackets, (GPU), (LCD), (Card reader); a call on the same machine with the same problem is the same call */
 const probKey=f=>{const m=(f||'').match(/\(([^()]*)\)\s*$/)||(f||'').match(/\(([^()]*)\)/);return m?m[1].trim().toLowerCase().replace(/\s+/g,' '):''};
 function linkStock(out){
@@ -2787,6 +2811,7 @@ function markRefs(){markLinkLists();
   const boxOf=id=>{const t=list.querySelector('.txt[data-id="'+id+'"]'),l=t&&t.closest('.line');return l&&l.querySelector('.chips')};
   all.forEach(x=>{
     const day=dayOf(x.n),ms=codes(x),seen=new Set(),box=boxOf(x.n.id);
+    if(x.p.from&&box){const b=document.createElement('button');b.type='button';b.className='cref';b.dataset.go=x.p.from.id;b.innerHTML='↑ '+(x.p.from.head?esc(x.p.from.head)+' · ':'')+esc(x.p.from.fault);b.title='Fault from '+(x.p.from.head||'the call above')+': tap to go to it';box.prepend(b);seen.add(x.p.from.id)}
     ms.forEach(m=>{const e=earlier(x.n,m,day);if(e&&!seen.has(e.n.id)){seen.add(e.n.id);chip(box,e,ms.length>1?m:null)}});
   });
   /* ^11007: a reference to the call on that machine */
