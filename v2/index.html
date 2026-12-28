@@ -2727,6 +2727,9 @@ function addPartCalls(out){
 function dutyInText(staff,text){
   /* NC is short for note counter */
   const t=(' '+plain(text||'').toLowerCase().replace(/[^a-z0-9]+/g,' ')+' ').replace(/ ncs? /g,' note counter ');let best=null,bl=0;
+  /* duties named by what they fix: ER (electronic repairs) takes the LCD calls */
+  const ALIAS={er:['lcd'],'electronic repair':['lcd']};
+  staff.forEach(x=>{const s0=stem(x.d||'').toLowerCase();(ALIAS[s0]||[]).forEach(w=>{if(t.includes(' '+w+' ')||t.includes(' '+w+'s ')){if(w.length>bl){bl=w.length;best=[]}if(w.length===bl)best.push(...x.who)}})});
   staff.forEach(x=>{const s=stem(x.d||'').toLowerCase();if(!s||s.length<3||/^(floor|area|areas|slot|slots)$/.test(s))return;
     if(t.includes(' '+s+' ')||t.includes(' '+s+'s ')){if(s.length>bl){bl=s.length;best=[]}if(s.length===bl)best.push(...x.who)}});
   return best&&best.length?[...new Set(best)]:null;
