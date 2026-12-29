@@ -2491,7 +2491,8 @@ function compileSearch(q){
 let searchCache={q:null,m:null};
 const IMP_Q='is:important';
 function searchFor(q){if(searchCache.q!==q)searchCache={q,m:q.trim().toLowerCase()===IMP_Q?{test:(t,done)=>!done&&isNB(t),mark:x=>x,wantsDone:false}:compileSearch(q)};return searchCache.m}
-const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||'')+whoOf(n,q),n.done);
+function ansOf(n){try{const e=EV&&EV.get(n.id);if(!e||!e.show||e.v==null)return'';const f=fmtVal(e),r=String(rawVal(e));return' '+f+(r!==f?' '+r:'')}catch(_){return''}}
+const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||'')+whoOf(n,q)+ansOf(n),n.done);
 function shown(n,q){
   if(store.settings.hideDone&&n.done&&!(q&&searchFor(q).wantsDone))return false;
   if(!q)return true;
