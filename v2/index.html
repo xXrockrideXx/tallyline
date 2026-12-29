@@ -2834,7 +2834,7 @@ function markNB(){impCount();
   const root=cur().root,order=new Map();let i=0;const nbs=[];
   (function w(n){n.children.forEach(c=>{order.set(c.id,i++);if(isNB(c.text))nbs.push(c);w(c)})})(root);
   nbs.forEach(n=>{const nd=list.querySelector('.node[data-id="'+n.id+'"]');if(nd)nd.classList.add('nb')});
-  if(!nbs.length)return;
+  return; /* the day pin is gone: the sidebar's Important folder lists them */
   /* every day on the page, with its own important lines */
   const days=new Map();
   nbs.forEach(n=>{const d=nbDayOf(n);if(!d)return;if(!days.has(d.id))days.set(d.id,{d,own:[]});days.get(d.id).own.push(n)});
