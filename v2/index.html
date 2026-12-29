@@ -884,6 +884,12 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .nbfrom{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:6px 6px 2px}
 :root[data-tl-theme="light"] .nbpin{color:#b36b00;border-color:#e8b44f}
 :root[data-tl-theme="light"] .node.nb>.row .line{background:#fff4dc;box-shadow:inset 3px 0 0 #e09b17}
+/* important lines: no background, amber text */
+.node.nb>.row .line{background:none}
+:root[data-tl-theme="light"] .node.nb>.row .line{background:none}
+.node.nb:not(.done)>.row .txt{color:#f5a524}
+:root[data-tl-theme="light"] .node.nb:not(.done)>.row .txt{color:#b36b00}
+.node.nb>.row .line,:root[data-tl-theme="light"] .node.nb>.row .line,.node.nb.done>.row .line{box-shadow:none}
 </style>
 </head>
 <body>
