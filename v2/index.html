@@ -890,6 +890,12 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .node.nb:not(.done)>.row .txt{color:#f5a524}
 :root[data-tl-theme="light"] .node.nb:not(.done)>.row .txt{color:#b36b00}
 .node.nb>.row .line,:root[data-tl-theme="light"] .node.nb>.row .line,.node.nb.done>.row .line{box-shadow:none}
+.impbtn{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:4px 8px 6px;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.impbtn:hover{background:var(--rowfocus)}
+.impbtn.on{background:color-mix(in srgb,#f5a524 16%,transparent);color:#f5a524}
+.impbtn .impi{font-size:13px}
+.impbtn .impn{margin-left:auto;font-family:var(--f-mono);font-size:11.5px;color:#f5a524;font-weight:600}
+.impbtn .impn:empty{display:none}
 </style>
 </head>
 <body>
@@ -904,6 +910,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
       <button class="btn" id="newOutline" type="button">+ File</button>
       <button class="btn" id="newFolder" type="button">+ Folder</button>
     </div>
+    <button class="impbtn" id="impBtn" type="button" title="Every NB! and !! line not yet ticked off, in all your documents"><span class="impi">📌</span><span>Important</span><span class="impn" id="impN"></span></button>
     <div class="label">Documents</div>
     <nav class="docs" id="docs" aria-label="Documents"></nav>
     <button class="sidefoot off" id="sidefoot" type="button"><i></i><span>Saved on this device</span></button>
@@ -2482,7 +2489,8 @@ function compileSearch(q){
   };
 }
 let searchCache={q:null,m:null};
-function searchFor(q){if(searchCache.q!==q)searchCache={q,m:compileSearch(q)};return searchCache.m}
+const IMP_Q='is:important';
+function searchFor(q){if(searchCache.q!==q)searchCache={q,m:q.trim().toLowerCase()===IMP_Q?{test:(t,done)=>!done&&isNB(t),mark:x=>x,wantsDone:false}:compileSearch(q)};return searchCache.m}
 const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||'')+whoOf(n,q),n.done);
 function shown(n,q){
   if(store.settings.hideDone&&n.done&&!(q&&searchFor(q).wantsDone))return false;
@@ -2813,7 +2821,14 @@ const DAY_RE=/^\s*(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})\b/;
 /* a day: a heading with a Staff list in it, or one whose name starts with a date (2026.12.29) */
 function nbDayOf(n){for(let a=par(n.id);a;a=a.id==='root'?null:par(a.id)){if(DAY_RE.test(plain(a.text||''))||dutyMap(a,null).length)return a}return null}
 function nbDate(d){const m=plain(d.text||'').match(DAY_RE);return m?+m[1]*10000+ +m[2]*100+ +m[3]:null}
-function markNB(){
+function impCount(){let k=0;store.docs.forEach(d=>{(function w(n){n.children.forEach(c=>{if(!c.done&&isNB(c.text))k++;w(c)})})(d.root)});const e=$('impN');if(e)e.textContent=k?String(k):'';const b=$('impBtn');if(b)b.classList.toggle('on',state.q.trim().toLowerCase()===IMP_Q)}
+$('impBtn').addEventListener('click',()=>{
+  if(state.q.trim().toLowerCase()===IMP_Q){state.scope='here';setSearch('');impCount();return}
+  if(NA&&NA.open)setView(viewOf(cur()));
+  state.scope='all';setSearch(IMP_Q);impCount();
+  if(typeof setDrawer==='function')setDrawer(false);
+});
+function markNB(){impCount();
   list.querySelectorAll('.nbpin,.nblist').forEach(e=>e.remove());
   list.querySelectorAll('.node.nb').forEach(e=>e.classList.remove('nb'));
   const root=cur().root,order=new Map();let i=0;const nbs=[];
