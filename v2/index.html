@@ -2846,7 +2846,7 @@ function markNB(){impCount();
     const me=nbDate(x.d),mo=order.get(x.d.id)||0;
     /* still open from earlier days: by date when both have one, otherwise by place on the page */
     const carried=[];all.forEach(y=>{if(y===x)return;const yd=nbDate(y.d);const before=me!=null&&yd!=null?yd<me:(order.get(y.d.id)||0)<mo;if(!before)return;y.own.forEach(n=>{if(!n.done)carried.push({n,from:y.d})})});
-    const open=x.own.filter(n=>!n.done).length+carried.length;if(!open&&!x.own.length)return;
+    const open=x.own.filter(n=>!n.done).length+carried.length;if(!open)return;
     const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
     const isOpen=nbOpen.has(x.d.id);
     const b=document.createElement('button');b.type='button';b.className='nbpin'+(isOpen?' open':'')+(open?'':' clear');b.dataset.day=x.d.id;
