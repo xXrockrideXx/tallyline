@@ -871,6 +871,19 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .upnext{padding:0 0 0 9px;overflow:hidden}
 .upnext .acd{align-self:stretch;display:flex;align-items:center;margin:-1px -1px -1px 0;padding:1px 9px}
 .dline>.dname{display:inline-block}
+/* important lines (NB! or !!) */
+.node.nb>.row .line{background:color-mix(in srgb,#f5a524 12%,transparent);box-shadow:inset 3px 0 0 #f5a524;border-radius:6px}
+.node.nb>.row .txt{font-weight:650}
+.node.nb.done>.row .line{background:none;box-shadow:inset 3px 0 0 var(--line)}
+.node.nb.done>.row .txt{font-weight:inherit}
+.nbpin{font:inherit;font-size:12px;line-height:20px;background:none;border:1px solid color-mix(in srgb,#f5a524 55%,transparent);color:#f5a524;border-radius:999px;padding:0 9px;cursor:pointer;white-space:nowrap;font-weight:600}
+.nbpin.clear{color:var(--faint);border-color:var(--line);font-weight:400}
+.nbpin::after{content:"";display:inline-block;width:0;height:0;margin-left:6px;vertical-align:2px;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4.5px solid currentColor;transition:transform .15s}
+.nbpin.open::after{transform:rotate(180deg)}
+.nblist{border-left-color:color-mix(in srgb,#f5a524 45%,transparent)}
+.nbfrom{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:6px 6px 2px}
+:root[data-tl-theme="light"] .nbpin{color:#b36b00;border-color:#e8b44f}
+:root[data-tl-theme="light"] .node.nb>.row .line{background:#fff4dc;box-shadow:inset 3px 0 0 #e09b17}
 </style>
 </head>
 <body>
@@ -2142,7 +2155,9 @@ function walkBrace(list){
   return[...new Set(out)];
 }
 const OFF_RE=/^(\s*(?:\d{1,2}:\d{2}\s+)?\d{3,6}(?:\s*[,\-]\s*\d{1,6})*)!(?=\s|$)/;
-function walkParse(t){if(OFF_RE.test(t||'')){const p=walkParse0(t.replace(OFF_RE,'$1'));if(p)p.off=true;return p}return walkParse0(t)}
+const NB_RE=/^(\s*(?:\d{1,2}:\d{2}\s+)?)(?:NB!|!!)\s*/i;
+const isNB=t=>NB_RE.test(plain(t||''));
+function walkParse(t){if(NB_RE.test(t||''))t=t.replace(NB_RE,'$1');if(OFF_RE.test(t||'')){const p=walkParse0(t.replace(OFF_RE,'$1'));if(p)p.off=true;return p}return walkParse0(t)}
 function walkParse0(t){
   /* a time in front (18:00 BJ2 shuffler) is for your notes: it is left out of the walkabout, its copy and PDF */
   t=(t||'').replace(/^\s*\d{1,2}:\d{2}\s+/,'');
@@ -2637,7 +2652,7 @@ function markDuties(only){
 const CALL_RE=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
 const ALL_CALL=/^\s*(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>\s*@?(all|everyone|everybody|all[ _-]?staff)\s*$/iu;
 const HAND_RE=/^\s*(?:>>\s*)?(?:(\d{1,2}:\d{2})\s+)?(.+?)\s*>>\s*(@[\p{L}][\p{L}\p{N}'._-]*(?:\s*,\s*@?[\p{L}][\p{L}\p{N}'._-]*)*)\s*$/u;
-function callParse(t){return callParse0(OFF_RE.test(plain(t||''))?plain(t).replace(OFF_RE,'$1'):t)}
+function callParse(t){if(NB_RE.test(plain(t||'')))t=plain(t).replace(NB_RE,'$1');return callParse0(OFF_RE.test(plain(t||''))?plain(t).replace(OFF_RE,'$1'):t)}
 function callParse0(t){
   if(!t||isQuery(t)||isWalk(t)||looksPart(t))return null;
   const hm=plain(t).match(HAND_RE);
@@ -2760,7 +2775,7 @@ function callIndexCore(){
           /* the nearest Staff list above: the heading's own duty (Tables), and the areas people cover (floor 1,4,6) */
           if(!looked){looked=true;const key=headKey(h.text);
             for(let a=h,first=true,lv=0;a&&lv<2;a=a.id==='root'?null:par(a.id),first=false,lv++){const dm=(first?dutyMap(h,null):dutyMap(a,h)).filter(x=>{const sh=node(x.src);return sh&&par(sh.id)===a});if(dm.length){if(new Set(dm.map(x=>x.src)).size>1)break;staff=dm;const mt=key?dm.filter(x=>sameDuty(x.d,key)):[];if(mt.length)impl=[...new Set(mt.flatMap(x=>x.who))];break}}}
-          if(staff){const t=unbracket(plain(c.text)).replace(OFF_RE,'$1');let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
+          if(staff){const t=unbracket(plain(c.text)).replace(NB_RE,'$1').replace(OFF_RE,'$1');let q=t.match(LOOSE_CALL);const r=!q&&t.match(TIME_CALL);
             let who=impl,pu=null;
             const pm=t.match(STOCK_RE);
             if(pm){const pn=pm[2].toUpperCase(),qty=+pm[3];pu={items:[{pn,qty}],pn,qty,loc:pm[4],desc:(pm[5]||'').trim(),people:[]};q=[pm[0],pm[1],pm[4],pm[5]]}
@@ -2786,7 +2801,51 @@ function callIndexCore(){
 }
 const callShort=x=>x.p.code||x.p.fault;
 const openCalls=new Set();
-function markCalls(only){markCallsCore(only);markParts(only);if(!only){markCallSum();markRefs()}}
+function markCalls(only){markCallsCore(only);markParts(only);if(!only){markCallSum();markRefs();markNB()}}
+const nbOpen=new Set((()=>{try{return JSON.parse(localStorage.getItem('tallyline.v2.nbOpen')||'[]')}catch(e){return[]}})());
+const DAY_RE=/^\s*(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})\b/;
+/* a day: a heading with a Staff list in it, or one whose name starts with a date (2026.12.29) */
+function nbDayOf(n){for(let a=par(n.id);a;a=a.id==='root'?null:par(a.id)){if(DAY_RE.test(plain(a.text||''))||dutyMap(a,null).length)return a}return null}
+function nbDate(d){const m=plain(d.text||'').match(DAY_RE);return m?+m[1]*10000+ +m[2]*100+ +m[3]:null}
+function markNB(){
+  list.querySelectorAll('.nbpin,.nblist').forEach(e=>e.remove());
+  list.querySelectorAll('.node.nb').forEach(e=>e.classList.remove('nb'));
+  const root=cur().root,order=new Map();let i=0;const nbs=[];
+  (function w(n){n.children.forEach(c=>{order.set(c.id,i++);if(isNB(c.text))nbs.push(c);w(c)})})(root);
+  nbs.forEach(n=>{const nd=list.querySelector('.node[data-id="'+n.id+'"]');if(nd)nd.classList.add('nb')});
+  if(!nbs.length)return;
+  /* every day on the page, with its own important lines */
+  const days=new Map();
+  nbs.forEach(n=>{const d=nbDayOf(n);if(!d)return;if(!days.has(d.id))days.set(d.id,{d,own:[]});days.get(d.id).own.push(n)});
+  list.querySelectorAll('.node').forEach(nd=>{const n=node(nd.dataset.id);if(n&&!days.has(n.id)&&DAY_RE.test(plain(n.text||'')))days.set(n.id,{d:n,own:[]})});
+  const key=x=>{const t=nbDate(x.d);return t!=null?t*1e6:0};
+  const all=[...days.values()];
+  all.forEach(x=>{
+    const nd=list.querySelector('.node[data-id="'+x.d.id+'"]');if(!nd)return;
+    const me=nbDate(x.d),mo=order.get(x.d.id)||0;
+    /* still open from earlier days: by date when both have one, otherwise by place on the page */
+    const carried=[];all.forEach(y=>{if(y===x)return;const yd=nbDate(y.d);const before=me!=null&&yd!=null?yd<me:(order.get(y.d.id)||0)<mo;if(!before)return;y.own.forEach(n=>{if(!n.done)carried.push({n,from:y.d})})});
+    const open=x.own.filter(n=>!n.done).length+carried.length;if(!open&&!x.own.length)return;
+    const chips=nd.querySelector(':scope>.row .chips');if(!chips)return;
+    const isOpen=nbOpen.has(x.d.id);
+    const b=document.createElement('button');b.type='button';b.className='nbpin'+(isOpen?' open':'')+(open?'':' clear');b.dataset.day=x.d.id;
+    b.textContent='📌 '+open+' important'+(carried.length?' · '+carried.length+' still open':'');b.title='Important lines for this day (NB! or !!). Tap to '+(isOpen?'hide':'show')+' them';chips.prepend(b);
+    if(!isOpen)return;
+    const l=document.createElement('div');l.className='qlist nblist';
+    const row=(n,sub)=>'<button type="button" class="qitem'+(n.done?' done':'')+'" data-go="'+n.id+'"><span>'+esc(plain(n.text).replace(NB_RE,'$1'))+'</span><small>'+esc(sub)+'</small></button>';
+    let h=x.own.map(n=>{const p=par(n.id);return row(n,p&&p!==x.d?plain(p.text).replace(/^\s*\$/,''):'')}).join('');
+    if(carried.length){const by=new Map();carried.forEach(c=>{if(!by.has(c.from.id))by.set(c.from.id,[]);by.get(c.from.id).push(c.n)});
+      by.forEach((ns,id)=>{h+='<div class="nbfrom">Still open from '+esc(plain(node(id).text))+'</div>'+ns.map(n=>{const p=par(n.id);return row(n,p&&p.id!==id?plain(p.text).replace(/^\s*\$/,''):'')}).join('')})}
+    if(!h)h='<div class="qnone">Nothing important</div>';
+    l.innerHTML=h;const ln=nd.querySelector(':scope>.row .line');(ln||nd.querySelector(':scope>.row')).after(l);
+  });
+}
+list.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.nbpin');
+  if(b){e.preventDefault();e.stopPropagation();const k=b.dataset.day;if(nbOpen.has(k))nbOpen.delete(k);else nbOpen.add(k);try{localStorage.setItem('tallyline.v2.nbOpen',JSON.stringify([...nbOpen]))}catch(e){}markNB();return}
+  const q=e.target.closest&&e.target.closest('.nblist .qitem[data-go]');
+  if(q){e.preventDefault();e.stopPropagation();goTo(store.activeId,q.dataset.go)}
+},true);
 const linkOpen=new Set((()=>{try{return JSON.parse(localStorage.getItem('tallyline.v2.linksOpen')||'[]')}catch(e){return[]}})());
 list.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.lcount');if(!b)return;e.preventDefault();e.stopPropagation();
   const k=b.dataset.lid;if(linkOpen.has(k))linkOpen.delete(k);else linkOpen.add(k);try{localStorage.setItem('tallyline.v2.linksOpen',JSON.stringify([...linkOpen]))}catch(e){}markLinkLists()},true);
