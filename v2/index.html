@@ -870,6 +870,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 /* the countdown fills Up next to its right end, so the two round edges meet */
 .upnext{padding:0 0 0 9px;overflow:hidden}
 .upnext .acd{align-self:stretch;display:flex;align-items:center;margin:-1px -1px -1px 0;padding:1px 9px}
+.dline>.dname{display:inline-block}
 </style>
 </head>
 <body>
@@ -2546,7 +2547,7 @@ function refreshResults(){
     line.after(box);
   });
   markWalk();
-  markDuties();
+  markDuties();alignDuties();
   markCalls();
   markVars();
   alarmChips();
@@ -2597,6 +2598,14 @@ const personHtml=x=>x[0]==='@'?'<span class="tag" data-tag="'+esc(x)+'">'+esc(x)
 const personName=x=>x.replace(/^@/,'');
 /* the By duty summary starts folded; which ones you open is remembered on this device */
 const dutyOpen=new Set((()=>{try{return JSON.parse(localStorage.getItem('tallyline.dutyOpen')||'[]')}catch(e){return[]}})());
+function alignDuties(){
+  const wide=matchMedia('(min-width:761px)').matches;
+  const groups=new Map();
+  list.querySelectorAll('.dline').forEach(d=>{const nm=d.firstElementChild;if(!nm)return;nm.style.minWidth='';const k=d.closest('.kids')||list;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(nm)});
+  if(!wide)return;
+  groups.forEach(ns=>{if(ns.length<2)return;let w=0;ns.forEach(n=>{w=Math.max(w,n.getBoundingClientRect().width)});ns.forEach(n=>{n.style.minWidth=Math.ceil(w)+'px';n.classList.add('dname')})});
+}
+addEventListener('resize',()=>{clearTimeout(alignDuties.t);alignDuties.t=setTimeout(alignDuties,150)});
 function markDuties(only){
   const els=only?[only]:list.querySelectorAll('.txt');
   els.forEach(t=>{
