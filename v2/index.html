@@ -896,6 +896,12 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .impbtn .impi{font-size:13px}
 .impbtn .impn{margin-left:auto;font-family:var(--f-mono);font-size:11.5px;color:#f5a524;font-weight:600}
 .impbtn .impn:empty{display:none}
+/* date ranges */
+.tag.drange{background:color-mix(in srgb,var(--accent) 14%,transparent);padding:0 6px;border-radius:999px;white-space:nowrap}
+.rlen{margin-left:6px;font-size:.82em;color:var(--muted,#888);white-space:nowrap}
+.rstat{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:.78em;font-weight:600;line-height:1.6;vertical-align:1px;white-space:nowrap;background:color-mix(in srgb,currentColor 14%,transparent)}
+.rstat.soon{color:#8a93a0}.rstat.on{color:#4c8dff}.rstat.end{color:#e0a000}.rstat.late{color:#e5484d}
+.node.done>.row .rstat{display:none}
 </style>
 </head>
 <body>
@@ -1211,6 +1217,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
     <h3>Alarms</h3>
     <dl class="keys">
       <dt>#alarm</dt><dd>on an item with a date and time rings at that time. On a heading, every time under it rings. <code>#alarm-15</code> rings 15 minutes early. ⋯ → Alarms lists what is coming up</dd>
+      <dt>@2026.12.29-31</dt><dd>A date range (also @2026.12.29 - 2027.01.04, or a time frame like @2026.12.30 17:15 - 07:30, which can run past midnight). It shows as one chip with how it stands: starts in 2 days, day 2 of 3, ends today, or 1 day overdue in red until you tick it off. Overdue ones also show under 📌 Important. Searching @today finds every range that covers today. #alarm rings at the start time, #alarm-end at the end. End the line with = for the number of days (both ends count) or the hours</dd>
     </dl>
     <h3>Maths in bullets</h3>
     <dl class="keys">
@@ -1584,6 +1591,7 @@ const Calc=(()=>{
     return num&&val;
   }
   function line(raw,scope,ctx){
+    raw=rangeCalc(raw||'');
     const tr=(raw||'').trim();
     if(!tr)return{k:'blank'};
     if(tr[0]==='#')return{k:'head'};
@@ -1897,17 +1905,77 @@ let PT=false;
 try{const t=document.createElement('div');t.contentEditable='plaintext-only';PT=t.contentEditable==='plaintext-only'}catch(e){}
 function editable(el){el.setAttribute('contenteditable',PT?'plaintext-only':'true');el.setAttribute('spellcheck','true')}
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- date ranges ---------- */
+const RANGE_RE=/@(\d{4})\.(\d{1,2})\.(\d{1,2})(?:[ \t]+(\d{1,2}):(\d{2}))?[ \t]*(?:-|–|:(?=@))[ \t]*(?:@?(\d{4})\.(\d{1,2})\.(\d{1,2})(?:[ \t]+(\d{1,2}):(\d{2}))?|(\d{1,2}):(\d{2})(?![\d:])|(\d{1,2})(?![\d.:]))/;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function rangeOf(t){
+  if(!t||t.indexOf('@')<0)return null;const m=String(t).match(RANGE_RE);if(!m)return null;
+  const ok=(y,mo,d)=>{const x=new Date(y,mo-1,d);return x.getMonth()===mo-1&&x.getDate()===d?x:null};
+  const s=ok(+m[1],+m[2],+m[3]);if(!s)return null;
+  const st=m[4]!=null?[+m[4],+m[5]]:null;let e,et=null;
+  if(m[6]!=null){e=ok(+m[6],+m[7],+m[8]);if(m[9]!=null)et=[+m[9],+m[10]]}
+  else if(m[11]!=null){if(!st)return null;e=new Date(s);et=[+m[11],+m[12]];if(et[0]*60+et[1]<=st[0]*60+st[1])e.setDate(e.getDate()+1)}
+  else{e=ok(+m[1],+m[2],+m[13])}
+  if(!e||e<s)return null;
+  if((st&&(st[0]>23||st[1]>59))||(et&&(et[0]>23||et[1]>59)))return null;
+  const days=Math.round((e-s)/864e5)+1;
+  const S=new Date(s),E=new Date(e);if(st)S.setHours(st[0],st[1]);if(et)E.setHours(et[0],et[1]);else E.setHours(23,59,59);
+  const mins=st&&et?Math.round((E-S)/6e4):null;
+  return{src:m[0],s,e,st,et,days,S,E,mins};
+}
+function rangeLabel(r){
+  const d=x=>x.getDate(),mo=x=>MON[x.getMonth()],tm=x=>x?pad2(x[0])+':'+pad2(x[1]):'';
+  const sameY=r.s.getFullYear()===r.e.getFullYear(),sameM=sameY&&r.s.getMonth()===r.e.getMonth(),sameD=sameM&&d(r.s)===d(r.e);
+  const yr=sameY&&r.s.getFullYear()===new Date().getFullYear()?'':' '+r.s.getFullYear();
+  if(r.st&&r.et){
+    if(sameD)return d(r.s)+' '+mo(r.s)+yr+' '+tm(r.st)+'–'+tm(r.et);
+    const next=Math.round((r.e-r.s)/864e5)===1;
+    if(next)return d(r.s)+' '+mo(r.s)+yr+' '+tm(r.st)+'–'+tm(r.et);
+    return d(r.s)+' '+mo(r.s)+' '+tm(r.st)+' – '+d(r.e)+' '+mo(r.e)+yr+' '+tm(r.et);
+  }
+  if(sameD)return d(r.s)+' '+mo(r.s)+yr;
+  if(sameM)return d(r.s)+'–'+d(r.e)+' '+mo(r.s)+yr;
+  if(sameY)return d(r.s)+' '+mo(r.s)+' – '+d(r.e)+' '+mo(r.e)+yr;
+  return d(r.s)+' '+mo(r.s)+' '+r.s.getFullYear()+' – '+d(r.e)+' '+mo(r.e)+' '+r.e.getFullYear();
+}
+function rangeStatus(r,now){
+  now=now||new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const dd=(a,b)=>Math.round((a-b)/864e5),pl=(n,w)=>n+' '+w+(n===1?'':'s');
+  if(r.mins!=null){
+    if(now<r.S){const k=dd(r.s,today);return k>1?{c:'soon',t:'starts in '+pl(k,'day')}:k===1?{c:'soon',t:'starts tomorrow'}:{c:'soon',t:'starts at '+pad2(r.st[0])+':'+pad2(r.st[1])}}
+    if(now<=r.E){const left=Math.round((r.E-now)/6e4);return{c:left<=60?'end':'on',t:left<60?'ends in '+left+' min':'on now · ends '+pad2(r.et[0])+':'+pad2(r.et[1])}}
+    const k=dd(today,new Date(r.e.getFullYear(),r.e.getMonth(),r.e.getDate()));return{c:'late',t:k>0?pl(k,'day')+' overdue':'overdue'};
+  }
+  if(today<r.s){const k=dd(r.s,today);return{c:'soon',t:k===1?'starts tomorrow':'starts in '+pl(k,'day')}}
+  if(today>r.e){const k=dd(today,r.e);return{c:'late',t:pl(k,'day')+' overdue'}}
+  if(+today===+r.e)return{c:'end',t:r.days>1?'ends today':'today'};
+  return{c:'on',t:'day '+(dd(today,r.s)+1)+' of '+r.days};
+}
+function rangeLen(r){if(r.mins!=null){const h=Math.floor(r.mins/60),m=r.mins%60;return h+':'+pad2(m)+' h'}return r.days+(r.days===1?' day':' days')}
+function rangeHtml(r){
+  const st=rangeStatus(r);
+  return'<span class="tag drange" data-tag="@'+r.s.getFullYear()+'.'+pad2(r.s.getMonth()+1)+'.'+pad2(r.s.getDate())+'" title="'+esc(r.src.replace(/^@/,''))+' · '+rangeLen(r)+'">'+esc(rangeLabel(r))+'</span>'+
+    (r.mins!=null?'<span class="rlen">'+rangeLen(r)+'</span>':'')+'<span class="rstat '+st.c+'">'+esc(st.t)+'</span>';
+}
+/* for search: every date the range covers (so @today finds it) */
+function rangeTags(t){const r=rangeOf(t);if(!r)return'';const out=[];const x=new Date(r.s);for(let i=0;i<Math.min(r.days,370);i++){out.push('@'+x.getFullYear()+'.'+pad2(x.getMonth()+1)+'.'+pad2(x.getDate()));x.setDate(x.getDate()+1)}return' '+out.join(' ')}
+function rangeLate(t){const r=rangeOf(t);return!!r&&rangeStatus(r).c==='late'}
+/* in sums: the range counts as its number of days, or its hours and minutes */
+function rangeCalc(raw){const r=rangeOf(raw);if(!r)return raw;return raw.replace(r.src,r.mins!=null?'('+Math.floor(r.mins/60)+':'+pad2(r.mins%60)+')':'('+r.days+' days)')}
 function fmtText(t){
   if(!t)return'';
   const codes=[],links=[],imgs=[],wl=[];
   let s=esc(t).replace(/`([^`]+)`/g,(m,c)=>{codes.push(c);return'\u0000'+(codes.length-1)+'\u0000'});
   s=s.replace(/!\[([^\]]*)\]\(img:([\w.-]+)\)/g,(m,c,k)=>{imgs.push({k,c:c.trim()});return'\u0002'+(imgs.length-1)+'\u0002'});
   s=s.replace(/\[\[([^\[\]]+?)\]\]/g,(m,t)=>{wl.push(t);return'\u0003'+(wl.length-1)+'\u0003'});
+  const rgs=[];{const r=rangeOf(s);if(r){rgs.push(r);s=s.replace(r.src,'\u0005'+(rgs.length-1)+'\u0005')}}
   s=s.replace(/\bhttps?:\/\/[^\s<]*[^\s<.,;:!?)'"]/g,u=>{links.push(u);return'\u0001'+(links.length-1)+'\u0001'});
   s=s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
      .replace(/(^|[^*\w])\*([^*\s](?:[^*]*[^*\s])?)\*(?![*\w])/g,'$1<i>$2</i>')
      .replace(/~~([^~]+)~~/g,'<s>$1</s>')
      .replace(/(^|\s)([#@][\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*)/gu,'$1<span class="tag" data-tag="$2">$2</span>');
+  s=s.replace(/\u0005(\d+)\u0005/g,(m,i)=>rangeHtml(rgs[i]));
   s=s.replace(/\u0001(\d+)\u0001/g,(m,i)=>`<a href="${links[i]}" target="_blank" rel="noopener">${links[i]}</a>`);
   s=s.replace(/\u0000(\d+)\u0000/g,(m,i)=>`<code>${codes[i]}</code>`);
   s=s.replace(/\u0003(\d+)\u0003/g,(m,i)=>`<span class="ilink" data-link="${wl[i]}">${wl[i]}</span>`);
@@ -2490,9 +2558,9 @@ function compileSearch(q){
 }
 let searchCache={q:null,m:null};
 const IMP_Q='is:important';
-function searchFor(q){if(searchCache.q!==q)searchCache={q,m:q.trim().toLowerCase()===IMP_Q?{test:(t,done)=>!done&&isNB(t),mark:x=>x,wantsDone:false}:compileSearch(q)};return searchCache.m}
+function searchFor(q){if(searchCache.q!==q)searchCache={q,m:/@today\b/i.test(q)?compileSearch(q.replace(/@today\b/gi,'@'+todayTag())):q.trim().toLowerCase()===IMP_Q?{test:(t,done)=>!done&&(isNB(t)||rangeLate(t)),mark:x=>x,wantsDone:false}:compileSearch(q)};return searchCache.m}
 function ansOf(n){try{const e=EV&&EV.get(n.id);if(!e||!e.show||e.v==null)return'';const f=fmtVal(e),r=String(rawVal(e));return' '+f+(r!==f?' '+r:'')}catch(_){return''}}
-const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||'')+whoOf(n,q)+ansOf(n),n.done);
+const matches=(n,q)=>searchFor(q).test(n.text+' '+(n.note||'')+whoOf(n,q)+ansOf(n)+rangeTags(n.text).replace(/@(\S+)/g,(m,d)=>m+(d===todayTag()?' @today':'')),n.done);
 function shown(n,q){
   if(store.settings.hideDone&&n.done&&!(q&&searchFor(q).wantsDone))return false;
   if(!q)return true;
@@ -2822,7 +2890,7 @@ const DAY_RE=/^\s*(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})\b/;
 /* a day: a heading with a Staff list in it, or one whose name starts with a date (2026.12.29) */
 function nbDayOf(n){for(let a=par(n.id);a;a=a.id==='root'?null:par(a.id)){if(DAY_RE.test(plain(a.text||''))||dutyMap(a,null).length)return a}return null}
 function nbDate(d){const m=plain(d.text||'').match(DAY_RE);return m?+m[1]*10000+ +m[2]*100+ +m[3]:null}
-function impCount(){let k=0;store.docs.forEach(d=>{(function w(n){n.children.forEach(c=>{if(!c.done&&isNB(c.text))k++;w(c)})})(d.root)});const e=$('impN');if(e)e.textContent=k?String(k):'';const b=$('impBtn');if(b)b.classList.toggle('on',state.q.trim().toLowerCase()===IMP_Q)}
+function impCount(){let k=0;store.docs.forEach(d=>{(function w(n){n.children.forEach(c=>{if(!c.done&&(isNB(c.text)||rangeLate(c.text)))k++;w(c)})})(d.root)});const e=$('impN');if(e)e.textContent=k?String(k):'';const b=$('impBtn');if(b)b.classList.toggle('on',state.q.trim().toLowerCase()===IMP_Q)}
 $('impBtn').addEventListener('click',()=>{
   if(state.q.trim().toLowerCase()===IMP_Q){state.scope='here';setSearch('');impCount();return}
   if(NA&&NA.open)setView(viewOf(cur()));
@@ -5106,8 +5174,8 @@ function alarmList(){
     if(d.type!=='outline')return;
     (function walk(n,trail,date,early,on){
       n.children.forEach(k=>{
-        const tg=k.text.match(A_TAG),here=!!tg,kEarly=tg&&tg[2]?+tg[2]:(here?0:early),kOn=on||here;
-        const kd=aDate(k.text)||date,tm=aTime(k.text);
+        const aend=/(^|\s)#alarm-end(?=$|[\s.,;:!?)])/i.test(k.text),rg=aend?rangeOf(k.text):null,tg=k.text.match(A_TAG)||(aend?['','',null]:null),here=!!tg,kEarly=tg&&tg[2]?+tg[2]:(here?0:early),kOn=on||here;
+        const kd=rg?rg.e:(aDate(k.text)||date),tm=rg?(rg.et||rg.st):aTime(k.text);
         if(kOn&&tm&&kd&&!k.done){
           const at=new Date(kd.getFullYear(),kd.getMonth(),kd.getDate(),tm[0],tm[1]).getTime();
           const name=aLabel(k.text),where=trail.filter(Boolean);
