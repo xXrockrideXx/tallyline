@@ -902,6 +902,7 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
 .rstat{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:.78em;font-weight:600;line-height:1.6;vertical-align:1px;white-space:nowrap;background:color-mix(in srgb,currentColor 14%,transparent)}
 .rstat.soon{color:#8a93a0}.rstat.on{color:#4c8dff}.rstat.end{color:#e0a000}.rstat.late{color:#e5484d}
 .node.done>.row .rstat{display:none}
+.fname .fshare{font-style:normal;font-size:12px;margin-left:5px;opacity:.85}
 </style>
 </head>
 <body>
@@ -1257,6 +1258,32 @@ body.notesapp .main{display:flex;flex-direction:column;overflow:hidden}
   </div>
 </div>
 <div class="tagpop" id="tagPop" hidden role="listbox" aria-label="Tags you have used"></div>
+<div class="scrim" id="shareModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shH">
+    <h2 id="shH">Share <span id="shName"></span> with your team</h2>
+    <p class="mtext">This folder syncs with its own GitHub repository instead of your private one. Everyone connected to it sees and edits the same documents, and changes made at the same time are combined line by line. Your other documents stay private.</p>
+    <form id="shForm" autocomplete="off" novalidate>
+    <div class="form">
+      <label>Owner (organisation or user)<input id="shOwner" autocapitalize="off" spellcheck="false" placeholder="your-team"></label>
+      <label>Shared repository<input id="shRepo" autocapitalize="off" spellcheck="false" placeholder="tallyline-team"></label>
+      <label>Branch (optional)<input id="shBranch" autocapitalize="off" spellcheck="false" placeholder="The repository's main branch"></label>
+      <label>Access token (optional)<input id="shToken" type="password" autocapitalize="off" spellcheck="false" placeholder="Blank: use your sync token"></label>
+    </div>
+    <div class="mrow"><button class="btn primary" type="submit">Share and sync</button><button class="btn" id="shOff" type="button">Stop sharing</button><button class="btn" id="shCancel" type="button">Cancel</button></div>
+    </form>
+    <div class="mrow"><span id="shMsg" role="status"></span></div>
+    <details class="howto">
+      <summary>How to set it up for the team</summary>
+      <ol>
+        <li>On github.com, tap <b>+</b> → <b>New organization</b> (the free plan is fine) and name it after your team.</li>
+        <li>In the organisation, make a <b>private repository</b>, for example <b>tallyline-team</b>.</li>
+        <li>Under <b>People</b>, invite your colleagues. Each of them needs their own free GitHub account.</li>
+        <li>Each person makes a <b>fine-grained token</b> with <b>Resource owner</b> set to the organisation, access to that repository, and <b>Contents: Read and write</b>. They paste it in the token box above. (If your own token can't reach the organisation, make one for it too.)</li>
+        <li>Everyone makes a folder with the same name, for example <b>Work</b>, then taps ⋯ → <b>Share with team…</b> and fills this in. If the repository already has one folder, a new member's folder takes its name.</li>
+      </ol>
+    </details>
+  </div>
+</div>
 <div class="scrim" id="syncModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sH">
     <h2 id="sH">GitHub sync</h2>
@@ -2018,7 +2045,7 @@ function caretAtEdge(el,dir){
   return dir<0?rect.top-er.top<12:er.bottom-rect.bottom<12;
 }
 let toastT;
-function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,1800)}
+function toast(msg,ms){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms||1800)}
 function copyOld(text){
   /* the older way, which also works on an iPhone when it is in a tap */
   const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.append(ta);
@@ -4215,6 +4242,7 @@ function addFolder(v){
 }
 function renameFolder(f,v){
   sideUI.renaming=null;const n=cleanFolder(v);
+  if(n&&n!==f.name&&sharedOf(f.name)){toast('This folder is shared. Stop sharing it first, then rename it');renderSide();return}
   if(n&&n!==f.name){
     const ex=findFolder(n);
     if(ex&&ex!==f)toast('There is already a folder called '+ex.name);
@@ -4223,6 +4251,7 @@ function renameFolder(f,v){
   renderSide();
 }
 function removeFolder(f){
+  if(sharedOf(f.name)){saveShared(sharedList().filter(s=>spKey(s.name)!==spKey(f.name)));store.docs.forEach(d=>{if(d.folder===f.name)delete d.gh})}
   trashFolder(f);
   store.docs.forEach(d=>{if(d.folder===f.name)delete d.folder});
   store.folders.splice(store.folders.indexOf(f),1);
@@ -4242,6 +4271,7 @@ function renderSide(){
       const nb=document.createElement('button');nb.type='button';nb.className='fname';nb.setAttribute('aria-expanded',String(!!f.open));
       nb.innerHTML='<svg class="chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.2 1.8 6.6 5 3.2 8.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+ICON_FOLDER+'<span></span><em class="fcount"></em>';
       nb.querySelector('span').textContent=f.name;nb.querySelector('.fcount').textContent=docs.length||'';
+      if(sharedOf(f.name)){const sh=document.createElement('i');sh.className='fshare';sh.title='Shared with your team';sh.textContent='👥';nb.querySelector('span').after(sh)}
       nb.addEventListener('click',()=>{f.open=!f.open;save();renderSide()});
       const add=document.createElement('button');add.type='button';add.className='ficon';add.textContent='+';
       add.setAttribute('aria-label','New file in '+f.name);add.title='New file in this folder';
@@ -4260,7 +4290,9 @@ function renderSide(){
       del.textContent=sideUI.arm===f.name?'Tap again to remove':'Remove folder';
       del.title='Its documents move to the top level';
       del.addEventListener('click',()=>{if(sideUI.arm!==f.name){sideUI.arm=f.name;renderSide();return}removeFolder(f)});
-      m.append(rn,del);wrap.append(m);
+      const shb=document.createElement('button');shb.type='button';shb.className='btn';shb.textContent=sharedOf(f.name)?'Team sharing…':'Share with team…';
+      shb.addEventListener('click',()=>openShare(f));
+      m.append(shb,rn,del);wrap.append(m);
     }
     if(f.open){
       const box=document.createElement('div');box.className='fdocs';
@@ -5458,9 +5490,73 @@ function docFromFile(path,text,sha){
   return d;
 }
 
+/* ---------- merging two people's changes, line by line ---------- */
+function lcsMap(a,b){
+  const n=a.length,m=b.length,ma=new Int32Array(n).fill(-1);
+  let s=0;while(s<n&&s<m&&a[s]===b[s]){ma[s]=s;s++}
+  let ea=n,eb=m;while(ea>s&&eb>s&&a[ea-1]===b[eb-1]){ea--;eb--;ma[ea]=eb}
+  const N=ea-s,M=eb-s;if(!N||!M)return ma;
+  if(N*M>6e6){ /* very long: match lines in order without the full table */
+    const pos=new Map();for(let j=s;j<eb;j++){const k=b[j];if(!pos.has(k))pos.set(k,[]);pos.get(k).push(j)}
+    let j=s;for(let i=s;i<ea;i++){const ps=pos.get(a[i]);if(!ps)continue;const q=ps.find(x=>x>=j);if(q!=null&&q-j<200){ma[i]=q;j=q+1}}
+    return ma;
+  }
+  const W=M+1,L=new (N<65535&&M<65535?Uint16Array:Uint32Array)((N+1)*W);
+  for(let i=N-1;i>=0;i--)for(let j=M-1;j>=0;j--)L[i*W+j]=a[s+i]===b[s+j]?L[(i+1)*W+j+1]+1:Math.max(L[(i+1)*W+j],L[i*W+j+1]);
+  let i=0,j=0;while(i<N&&j<M){if(a[s+i]===b[s+j]){ma[s+i]=s+j;i++;j++}else if(L[(i+1)*W+j]>=L[i*W+j+1])i++;else j++}
+  return ma;
+}
+const clashMark=l=>l.replace(/^(\s*)([-+] )?(\[x\] )?/,(m,sp,bu)=>sp+(bu||'')+'!! ⚠ ');
+function mgHunks(o,x,mx){
+  const H=[];let k=0,j=0;
+  for(;;){
+    const s=k;while(k<o.length&&mx[k]===-1)k++;
+    const to=k<o.length?mx[k]:x.length,ins=x.slice(j,to);
+    if(k>s||ins.length)H.push({s,e:k,lines:ins});
+    if(k>=o.length)break;j=mx[k]+1;k++;
+  }
+  return H;
+}
+function merge3(O,A,B){
+  if(A===B||B===O)return{text:A,clash:0};if(A===O)return{text:B,clash:0};
+  const o=O.split('\n'),a=A.split('\n'),b=B.split('\n');
+  const HA=mgHunks(o,a,lcsMap(o,a)).map(h=>(h.side='a',h)),HB=mgHunks(o,b,lcsMap(o,b)).map(h=>(h.side='b',h));
+  const pt=h=>h.s===h.e;
+  const ov=(p,q)=>(p.s<q.e&&q.s<p.e)||(pt(p)&&pt(q)&&p.s===q.s)||(pt(p)&&q.s<p.s&&p.s<q.e)||(pt(q)&&p.s<q.s&&q.s<p.e);
+  const all=HA.concat(HB).sort((x,y)=>x.s-y.s||x.e-y.e),cl=[];
+  all.forEach(h=>{const c=cl[cl.length-1];if(c&&c.some(x=>ov(x,h)))c.push(h);else cl.push([h])});
+  const ver=(hs,S,E)=>{const r=[];let p=S;hs.forEach(h=>{r.push(...o.slice(p,h.s),...h.lines);p=h.e});r.push(...o.slice(p,E));return r};
+  const out=[];let pos=0,clash=0;
+  cl.forEach(c=>{
+    const S=Math.min(...c.map(h=>h.s)),E=Math.max(...c.map(h=>h.e));
+    out.push(...o.slice(pos,S));pos=E;
+    const ca=c.filter(h=>h.side==='a'),cb=c.filter(h=>h.side==='b');
+    const va=ver(ca,S,E),vb=ver(cb,S,E);
+    if(!cb.length||va.join('\n')===vb.join('\n'))out.push(...va);
+    else if(!ca.length)out.push(...vb);
+    else if(c.every(pt))out.push(...va,...vb); /* both added lines in the same spot: keep both */
+    else{clash++;out.push(...va,...vb.filter(l=>!va.includes(l)).map(clashMark))}
+  });
+  out.push(...o.slice(pos));
+  return{text:out.join('\n'),clash};
+}
+window.__tlMerge3=merge3;
+
 /* ---------- GitHub sync ---------- */
 const GHKEY='tallyline.v2.github';try{if(!localStorage.getItem(GHKEY)&&localStorage.getItem('tallyline.github'))localStorage.setItem(GHKEY,localStorage.getItem('tallyline.github'))}catch(e){}
 const gh={cfg:null,branch:null,busy:false,again:false,last:null,err:null,timer:null};
+const SHKEY='tallyline.v2.shared';
+const spKey=x=>safeName(x||'').toLowerCase();
+function sharedList(){try{const a=JSON.parse(localStorage.getItem(SHKEY)||'[]');return Array.isArray(a)?a.filter(s=>s&&s.name&&s.owner&&s.repo):[]}catch(e){return[]}}
+function saveShared(a){try{a.length?localStorage.setItem(SHKEY,JSON.stringify(a)):localStorage.removeItem(SHKEY)}catch(e){}}
+const sharedOf=name=>name?sharedList().find(s=>spKey(s.name)===spKey(name))||null:null;
+/* which part of the store one sync run looks after: the private repository, or one shared folder */
+const SP={docs:[],folders:[],trash:[]};
+function spIn(folder,s){if(s)return!!folder&&spKey(folder)===spKey(s.name);const L=sharedList();return!(folder&&L.some(x=>spKey(x.name)===spKey(folder)))}
+function spTrashIn(t,s,mc){if(t.repo)return t.repo===(s?s.owner+'/'+s.repo:mc.owner+'/'+mc.repo);const p=(t.path||'').split('/');return spIn(p.length>1?p[p.length-2]:'',s)}
+/* listRemote: keep only the files for this run */
+function spFile(parts){if(gh.space)return parts.length===2&&spKey(parts[0])===spKey(gh.space.name);return!(parts.length===2&&!sharedList().every(x=>spKey(x.name)!==spKey(parts[0])))}
+
 function loadCfg(){try{const c=JSON.parse(localStorage.getItem(GHKEY)||'null');if(c&&c.owner&&c.repo&&c.token)gh.cfg=c}catch(e){}}
 function saveCfg(){try{gh.cfg?localStorage.setItem(GHKEY,JSON.stringify(gh.cfg)):localStorage.removeItem(GHKEY)}catch(e){}}
 const safeName=t=>((t||'').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g,'-').replace(/\s+/g,' ').trim().replace(/^\.+/,'').slice(0,80))||'Untitled';
@@ -5496,13 +5592,14 @@ async function listRemote(){
   let t;
   try{t=await api('GET','/git/trees/'+encPath(gh.branch)+'?recursive=1')}
   catch(e){if(e.status===409)t=null;else throw e}
-  const P=pre(),txt=new Map(),all=new Map(),imgs=new Map(),notes=new Map();
+  const P=pre(),txt=new Map(),all=new Map(),imgs=new Map(),notes=new Map();gh.rawAll=new Map();
   if(t&&Array.isArray(t.tree))t.tree.forEach(x=>{
     if(x.type!=='blob'||!x.path.startsWith(P))return;
     const parts=x.path.slice(P.length).split('/');
     if(parts.length===2&&parts[0]==='.images'){imgs.set(parts[1],x.sha);return}
     if(parts[0]==='.notes'&&(parts.length===2||parts.length===3)&&/\.md$/i.test(x.path)){notes.set(x.path,x.sha);return}
     if(parts.length>2||parts[0].startsWith('.'))return;
+    gh.rawAll.set(x.path,x.sha);if(!spFile(parts))return;
     all.set(x.path,x.sha);
     if(/\.txt$/i.test(x.path))txt.set(x.path,x.sha);
   });
@@ -5543,12 +5640,12 @@ function errText(e){
   if(e.status===409||e.status===422)return'GitHub refused a save. Tap here, then Sync now';
   return'GitHub sync failed: '+e.message;
 }
-function pending(){return notesPending()||store.docs.some(d=>!d.gh||d.gh.path!==docPath(d)||d.gh.text!==docToText(d))||!!(store.ghTrash&&store.ghTrash.length)||(store.folders||[]).some(f=>!f.synced||f.ph!==phPath(f))}
+function pending(){return notesPending()||store.docs.some(d=>!d.gh||(!sharedOf(d.folder)&&d.gh.path!==docPath(d))||d.gh.text!==docToText(d))||!!(store.ghTrash&&store.ghTrash.length)||(store.folders||[]).some(f=>!f.synced||(!sharedOf(f.name)&&f.ph!==phPath(f)))}
 function setStatus(){
   const f=$('sidefoot');if(!f)return;
   const s=f.querySelector('span');let t,cls='';
   if(!gh.cfg){t=storageOK?'Saved on this device · Set up GitHub sync':"Can't save on this device · Set up GitHub sync";cls=storageOK?'off':'bad'}
-  else if(gh.busy){t='Syncing with GitHub…';cls='busy'}
+  else if(gh.busy||gh.multi){t='Syncing with GitHub…';cls='busy'}
   else if(gh.err){t=gh.err;cls='bad'}
   else if(pending()){t='Changes waiting to sync';cls='busy'}
   else t='Synced with GitHub'+(gh.last?' at '+gh.last.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'}):'');
@@ -5572,7 +5669,7 @@ function applyRemote(d,p,text,sha){
   }catch(e){}
   d.gh={path:p,sha,text:docToText(d)};hist.delete(d.id);
 }
-async function sync(){
+async function syncCore(){
   if(!gh.cfg)return;
   if(gh.busy){gh.again=true;return}
   clearTimeout(gh.timer);gh.busy=true;gh.err=null;setStatus();
@@ -5580,36 +5677,36 @@ async function sync(){
   try{
     await resolveBranch();
     const {txt:remote,all,imgs,notes:rnotes}=await listRemote();
-    store.ghTrash=store.ghTrash||[];
-    while(store.ghTrash.length){
-      const t=store.ghTrash[0];
-      if(all.has(t.path)&&!store.docs.some(d=>d.gh&&d.gh.path===t.path)){await delFile(t.path,all.get(t.path));all.delete(t.path);remote.delete(t.path)}
-      store.ghTrash.shift();
+    SP.trash=SP.trash||[];
+    while(SP.trash.length){
+      const t=SP.trash[0];
+      if((all.has(t.path)||(t.repo&&gh.rawAll.has(t.path)))&&!SP.docs.some(d=>d.gh&&d.gh.path===t.path)){await delFile(t.path,all.get(t.path)||gh.rawAll.get(t.path));all.delete(t.path);remote.delete(t.path)}
+      SP.trash.shift();
     }
     /* folders: each one keeps a small .folder file so empty folders sync too */
-    const P=pre(),owned=new Set(store.docs.map(d=>d.gh&&d.gh.path).filter(Boolean)),rdirs=new Map();
+    const P=pre(),owned=new Set(SP.docs.map(d=>d.gh&&d.gh.path).filter(Boolean)),rdirs=new Map();
     for(const [p] of all){const parts=p.slice(P.length).split('/');if(parts.length===2&&(parts[1]==='.folder'||(/\.txt$/i.test(parts[1])&&!owned.has(p))))rdirs.set(parts[0].toLowerCase(),parts[0])}
-    store.folders=store.folders||[];
-    for(const f of store.folders.slice()){
+    SP.folders=SP.folders||[];
+    for(const f of SP.folders.slice()){
       const key=safeName(f.name).toLowerCase(),ph=phPath(f);
       if(rdirs.has(key)){rdirs.delete(key);if(!all.has(ph))await putFile(ph,'Tallyline folder\n');f.synced=true;f.ph=ph}
-      else if(f.synced&&f.ph===ph){store.folders.splice(store.folders.indexOf(f),1);store.docs.forEach(d=>{if(d.folder===f.name)delete d.folder});touched.add('folders')}
+      else if(f.synced&&f.ph===ph){SP.folders.splice(SP.folders.indexOf(f),1);SP.docs.forEach(d=>{if(d.folder===f.name)delete d.folder});touched.add('folders')}
       else{await putFile(ph,'Tallyline folder\n');f.synced=true;f.ph=ph}
     }
-    for(const [,name] of rdirs)if(!findFolder(name)){store.folders.push({name,open:false,synced:all.has(P+name+'/.folder'),ph:P+name+'/.folder'});touched.add('folders')}
+    for(const [,name] of rdirs)if(!findFolder(name)){SP.folders.push({name,open:false,synced:all.has(P+name+'/.folder'),ph:P+name+'/.folder'});touched.add('folders')}
     /* tidy up "(other device)" copies that ended up the same as their original */
-    for(const x of store.docs.slice()){
+    for(const x of SP.docs.slice()){
       const m=(x.title||'').match(/^(.*) \(other device\)(?: \d+)?$/);if(!m)continue;
-      const o=store.docs.find(y=>y!==x&&y.title===m[1]&&(y.folder||'')===(x.folder||''));
-      if(o&&docToText(o)===docToText(x)){store.docs.splice(store.docs.indexOf(x),1);if(x.gh)store.ghTrash.push({path:x.gh.path});touched.add(x.id)}
+      const o=SP.docs.find(y=>y!==x&&y.title===m[1]&&(y.folder||'')===(x.folder||''));
+      if(o&&docToText(o)===docToText(x)){SP.docs.splice(SP.docs.indexOf(x),1);if(x.gh)SP.trash.push({path:x.gh.path});touched.add(x.id)}
     }
-    while(store.ghTrash.length){
-      const t=store.ghTrash[0];
-      if(all.has(t.path)&&!store.docs.some(d=>d.gh&&d.gh.path===t.path)){await delFile(t.path,all.get(t.path));all.delete(t.path);remote.delete(t.path)}
-      store.ghTrash.shift();
+    while(SP.trash.length){
+      const t=SP.trash[0];
+      if((all.has(t.path)||(t.repo&&gh.rawAll.has(t.path)))&&!SP.docs.some(d=>d.gh&&d.gh.path===t.path)){await delFile(t.path,all.get(t.path)||gh.rawAll.get(t.path));all.delete(t.path);remote.delete(t.path)}
+      SP.trash.shift();
     }
     const used=new Set(),copies=[],drop=[];
-    for(const d of store.docs.slice()){
+    for(const d of SP.docs.slice()){
       if(d.gh){
         const known=d.gh,rsha=remote.get(known.path);
         if(rsha===undefined){
@@ -5624,8 +5721,11 @@ async function sync(){
               /* both devices changed it, but to the same thing: nothing to keep apart */
               const theirs=docFromFile(known.path,f.text,f.sha);
               if(theirs.gh.text===docToText(d)){d.gh={path:known.path,sha:f.sha,text:theirs.gh.text};used.add(known.path);continue}
-              const copy=theirs;copy.gh=null;copy.title=d.title+' (other device)';copies.push(copy);
-              known.sha=f.sha;
+              /* both changed it: combine the two line by line, then save the result back */
+              const mg=merge3(known.text,docToText(d),theirs.gh.text);
+              applyRemote(d,known.path.replace(/\.calc\.txt$/i,'.txt'),mg.text,f.sha);
+              d.gh={path:known.path,sha:f.sha,text:theirs.gh.text};touched.add(d.id);
+              if(mg.clash){gh.clashes=gh.clashes||[];gh.clashes.push(d.title||'Untitled')}
             }
           }
         }
@@ -5654,12 +5754,12 @@ async function sync(){
         d.gh={path:p,sha,text};
       }
     }
-    drop.forEach(d=>{const i=store.docs.indexOf(d);if(i>=0){store.docs.splice(i,1);touched.add(d.id)}});
-    for(const [p] of remote){const f=await getFile(p);if(f){const d=docFromFile(p,f.text,f.sha);store.docs.push(d);touched.add(d.id);if(docPath(d)!==p)gh.again=true}}
-    await syncNotes(rnotes);
+    drop.forEach(d=>{const i=SP.docs.indexOf(d);if(i>=0){SP.docs.splice(i,1);touched.add(d.id)}});
+    for(const [p] of remote){const f=await getFile(p);if(f){const d=docFromFile(p,f.text,f.sha);SP.docs.push(d);touched.add(d.id);if(docPath(d)!==p)gh.again=true}}
+    if(!gh.space)await syncNotes(rnotes);
     const refs=new Set();
-    (store.notes||[]).forEach(n=>{if(!n.deleted)noteImgs(n).forEach(k=>refs.add(k))});
-    store.docs.forEach(d=>(function w(n){n.children.forEach(c=>{for(const m of (c.text||'').matchAll(/\(img:([\w.-]+)\)/g))refs.add(m[1]);w(c)})})(d.root));
+    (gh.space?[]:(store.notes||[])).forEach(n=>{if(!n.deleted)noteImgs(n).forEach(k=>refs.add(k))});
+    SP.docs.forEach(d=>(function w(n){n.children.forEach(c=>{for(const m of (c.text||'').matchAll(/\(img:([\w.-]+)\)/g))refs.add(m[1]);w(c)})})(d.root));
     for(const k of refs){if(imgs.has(k))continue;const b=await IDB.get(k);if(b){await putImage(k,b);imgs.set(k,'')}}
     /* drawing layers: the strokes and the untouched photo under them travel too, so they can be edited on any device */
     for(const k of refs){
@@ -5667,9 +5767,9 @@ async function sync(){
       try{const L=JSON.parse(await lb.text());if(L&&L.o&&!imgs.has(L.o)){const ob=await IDB.get(L.o);if(ob){await putImage(L.o,ob);imgs.set(L.o,'')}}}catch(e){}
       await putImage(lk,lb);imgs.set(lk,'');
     }
-    if(copies.length){store.docs.push(...copies);gh.again=true;copies.forEach(c=>touched.add(c.id))}
-    if(!store.docs.length){const d={id:uid(),type:'outline',title:'',zoom:'root',root:{id:'root',text:'',children:[mk('')]}};store.docs.push(d)}
-    if(!store.docs.some(d=>d.id===store.activeId))store.activeId=store.docs[0].id;
+    if(copies.length){SP.docs.push(...copies);gh.again=true;copies.forEach(c=>touched.add(c.id))}
+    if(!gh.space&&!store.docs.length&&!SP.docs.length){const d={id:uid(),type:'outline',title:'',zoom:'root',root:{id:'root',text:'',children:[mk('')]}};SP.docs.push(d)}
+    if(!store.docs.some(d=>d.id===store.activeId)&&!SP.docs.some(d=>d.id===store.activeId)&&!gh.space)store.activeId=(SP.docs[0]||store.docs[0]).id;
     gh.last=new Date();
   }catch(e){gh.err=errText(e);if(e.status===404)gh.branch=null}
   gh.busy=false;
@@ -5678,6 +5778,35 @@ async function sync(){
   else renderSide();
   setStatus();
   if(gh.again){gh.again=false;scheduleSync(800)}
+}
+/* one run for the private repository, then one for each shared folder */
+function spMerge(arr,before,after){
+  const keep=new Set(after);for(let i=arr.length-1;i>=0;i--)if(before.has(arr[i])&&!keep.has(arr[i]))arr.splice(i,1);
+  const have=new Set(arr);after.forEach(x=>{if(!have.has(x)){arr.push(x);have.add(x)}});
+}
+async function syncSpace(s){
+  const mc=gh.cfg,mb=gh.branch;gh.brs=gh.brs||{};
+  if(s){gh.cfg={owner:s.owner,repo:s.repo,token:s.token||mc.token,branch:s.branch||'',folder:''};gh.branch=gh.brs[s.owner+'/'+s.repo]||null;gh.space=s}
+  store.folders=store.folders||[];store.ghTrash=store.ghTrash||[];
+  SP.docs=store.docs.filter(d=>spIn(d.folder,s));SP.folders=store.folders.filter(f=>spIn(f.name,s));SP.trash=store.ghTrash.filter(t=>spTrashIn(t,s,mc));
+  const d0=new Set(SP.docs),f0=new Set(SP.folders),t0=new Set(SP.trash);
+  try{await syncCore()}
+  finally{
+    const nd=store.docs.length,nf=store.folders.length;
+    spMerge(store.docs,d0,SP.docs);spMerge(store.folders,f0,SP.folders);spMerge(store.ghTrash,t0,SP.trash);
+    if(store.docs.length!==nd||store.folders.length!==nf||SP.docs.length!==d0.size){saveNow();renderSide()}
+    if(s){gh.brs[s.owner+'/'+s.repo]=gh.branch;gh.cfg=mc;gh.branch=mb;gh.space=null}
+  }
+}
+async function sync(){
+  if(!gh.cfg)return;
+  if(gh.multi||gh.busy){gh.again=true;return}
+  gh.multi=true;gh.clashes=[];const errs=[];
+  try{
+    for(const s of [null,...sharedList()]){await syncSpace(s);if(gh.err)errs.push((s?s.name+' (shared): ':'')+gh.err)}
+  }finally{gh.multi=false}
+  gh.err=errs.join(' · ')||null;saveNow();setStatus();
+  if(gh.clashes.length){const u=[...new Set(gh.clashes)];toast('Someone else changed the same lines in '+u.join(', ')+'. Both versions are kept: the other one is marked ⚠ and is in 📌 Important',7000)}
 }
 document.addEventListener('visibilitychange',()=>{if(!gh.cfg)return;if(document.visibilityState==='visible')scheduleSync(300);else if(pending())sync()});
 window.addEventListener('online',()=>scheduleSync(300));
@@ -5716,6 +5845,55 @@ $('ghOff').addEventListener('click',()=>{
   $('ghNow').hidden=$('ghOff').hidden=true;ghMsg('Disconnected. Your documents stay on this device, and the files stay on GitHub.');
 });
 
+
+(function(){
+  let F=null;
+  function shMsg(t,bad){const m=$('shMsg');m.textContent=t||'';m.classList.toggle('err',!!bad)}
+  window.openShare=function(f){
+    if(!gh.cfg){toast('Set up GitHub sync first (bottom of the menu), then share a folder');return}
+    F=f;const s=sharedOf(f.name)||{};
+    $('shName').textContent=f.name;$('shOwner').value=s.owner||'';$('shRepo').value=s.repo||'tallyline-team';$('shBranch').value=s.branch||'';
+    $('shToken').value='';$('shToken').placeholder=s.token?'Saved on this device. Leave blank to keep it':'Blank: use your sync token';
+    $('shOff').hidden=!s.owner;shMsg('');setDrawer(false);openModal($('shareModal'));
+  };
+  $('shCancel').addEventListener('click',()=>{$('shareModal').hidden=true});
+  $('shareModal').addEventListener('click',e=>{if(e.target===$('shareModal'))$('shareModal').hidden=true});
+  /* moving: the files leave the private repository (they now live in the shared one) */
+  function forget(name,move){const main=gh.cfg.owner+'/'+gh.cfg.repo;store.ghTrash=store.ghTrash||[];
+    store.docs.forEach(d=>{if(d.folder===name){if(move&&d.gh)store.ghTrash.push({path:d.gh.path,repo:main});delete d.gh}});
+    const f=findFolder(name);if(f){if(move&&f.ph)store.ghTrash.push({path:f.ph,repo:main});delete f.synced;delete f.ph}}
+  $('shOff').addEventListener('click',()=>{
+    if(!F)return;saveShared(sharedList().filter(s=>spKey(s.name)!==spKey(F.name)));forget(F.name);saveNow();
+    $('shareModal').hidden=true;renderSide();toast(F.name+' is private again. It now syncs with your own repository');scheduleSync(300);
+  });
+  $('shForm').addEventListener('submit',async e=>{
+    e.preventDefault();if(!F)return;
+    const v=id=>$(id).value.trim(),old=sharedOf(F.name);
+    const s={name:F.name,owner:v('shOwner').replace(/^@/,''),repo:v('shRepo').replace(/^.*github\.com\//,'').split('/').pop(),branch:v('shBranch'),token:v('shToken')||(old&&old.token)||''};
+    if(!s.owner||!s.repo){shMsg('Fill in the owner and the repository',true);return}
+    shMsg('Checking the repository…');
+    const tok=s.token||gh.cfg.token,base='https://api.github.com/repos/'+encodeURIComponent(s.owner)+'/'+encodeURIComponent(s.repo);
+    const hd={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    let repo;
+    try{const r=await fetch(base,{headers:hd,cache:'no-store'});if(!r.ok){shMsg(r.status===404?"Can't find that repository with this token. Check the names, and that the token has access to it":'GitHub said '+r.status,true);return}repo=await r.json()}
+    catch(err){shMsg("Can't reach GitHub right now",true);return}
+    if(repo.permissions&&repo.permissions.push===false){shMsg('This token can read the repository but not save to it. Give it Contents: Read and write',true);return}
+    /* a new member: if the repository already holds one folder, this folder takes its name */
+    try{
+      const br=s.branch||repo.default_branch||'main';
+      const r=await fetch(base+'/git/trees/'+encodeURIComponent(br)+'?recursive=1',{headers:hd,cache:'no-store'});
+      if(r.ok){const t=await r.json(),dirs=new Set();(t.tree||[]).forEach(x=>{const p=x.path.split('/');if(x.type==='blob'&&p.length===2&&!p[0].startsWith('.'))dirs.add(p[0])});
+        if(dirs.size===1){const dn=[...dirs][0];if(spKey(dn)!==spKey(F.name)){const ex=findFolder(dn);if(ex&&ex!==F){shMsg('The shared repository uses a folder called '+dn+'. You already have one with that name: share that folder instead',true);return}
+          store.docs.forEach(d=>{if(d.folder===F.name)d.folder=dn});F.name=dn;s.name=dn}}}
+    }catch(err){}
+    const L=sharedList().filter(x=>spKey(x.name)!==spKey(F.name)&&!(old&&spKey(x.name)===spKey(old.name)));L.push(s);saveShared(L);
+    if(!old||old.owner!==s.owner||old.repo!==s.repo)forget(F.name,!old);
+    saveNow();renderSide();shMsg('Shared. Syncing…');
+    await sync();
+    shMsg(gh.err||('Done. '+F.name+' now syncs with '+s.owner+'/'+s.repo),!!gh.err);
+    if(!gh.err)setTimeout(()=>{$('shareModal').hidden=true},1200);
+  });
+})();
 /* ---------- v2: Calc view. The same document as a plain notepad, one line per item and two spaces per level.
    "[x] " marks a ticked item, a "> " line is a note under the item above, and a line that starts with \ keeps
    those marks as plain text. Every line is worked out on the right. Lines keep their item's hidden id, so folds,
